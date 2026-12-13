@@ -35,7 +35,7 @@ def new_game(lobby, player_ids):
         "players": player_ids, "hands": hands, "deck": deck, "trump": trump,
         "trump_suit": trump_suit, "attacker": first, "defender": (first + 1) % len(player_ids),
         "table": [], "passed": [], "phase": "attack", "turn": player_ids[first],
-        "message": "Партия началась", "winner": None, "updated": 0
+        "message": "Партия началась", "winner": None, "loser": None, "updated": 0
     }
 
 
@@ -77,7 +77,8 @@ def _finish_round(state, took):
     alive = [uid for uid in players if state["hands"][str(uid)] or state["deck"]]
     if len(alive) <= 1 and not state["deck"]:
         state["status"] = "finished"
-        state["winner"] = alive[0] if alive else None
+        state["loser"] = alive[0] if alive else None
+        state["winner"] = next((p for p in players if p != state["loser"]), None) if state["loser"] is not None else None
         state["message"] = "Партия завершена"
         return
     state["attacker"] = next_attacker
@@ -190,5 +191,5 @@ def public_state(state, uid):
         "defender": state["players"][state["defender"]],
         "phase": state["phase"], "turn": state["turn"],
         "passed": state["passed"], "message": state["message"],
-        "winner": state["winner"], "updated": state["updated"]
+        "winner": state["winner"], "loser": state.get("loser"), "updated": state["updated"]
     }
