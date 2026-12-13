@@ -11,7 +11,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://hhhzcgex.bothost.tech")
 ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()}
 # Админы по @username (без @, регистр не важен). Имя берётся из подписанных Telegram данных.
-ADMIN_USERNAMES = {x.strip().lstrip("@").lower() for x in os.getenv("ADMIN_USERNAMES", "ownerparadoxy").split(",") if x.strip()}
+ADMIN_USERNAMES = {x.strip().lstrip("@").lower() for x in (os.getenv("ADMIN_USERNAMES", "").strip() or "ownerparadoxy").split(",") if x.strip()}
 # Демо-вход без Telegram. В проде ДОЛЖЕН быть выключен (иначе любой может представиться админом).
 ALLOW_DEMO = os.getenv("ALLOW_DEMO_AUTH", "0") == "1"
 
