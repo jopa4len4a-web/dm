@@ -56,7 +56,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 applyLang();loadMe();loadLobbies();const invitedLobby=new URLSearchParams(location.search).get('lobby');if(invitedLobby){window.dmCurrentLobbyId=invitedLobby;sessionStorage.setItem('dm_current_lobby',invitedLobby);setTimeout(()=>join(invitedLobby),500);}
 </script>
 
-<script src="/static/admin.js"></script>
+<script src="/static/admin.js?v=a4f7906"></script>
 <script src="/static/friends.js"></script>
 <script src="/static/game.js?v=e56ebcd"></script>
 </body></html>
