@@ -70,18 +70,6 @@ def init_db():
           status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL,
           PRIMARY KEY(lobby_id,invitee)
         );
-        CREATE TABLE IF NOT EXISTS requisites(
-          id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, bank TEXT, details TEXT,
-          holder TEXT, active INTEGER DEFAULT 1, created_at INTEGER
-        );
-        CREATE TABLE IF NOT EXISTS deposits(
-          id TEXT PRIMARY KEY, tg_id INTEGER, method TEXT, amount INTEGER, units INTEGER,
-          pay_amount REAL, pay_asset TEXT, status TEXT DEFAULT 'pending', code TEXT,
-          requisite_id INTEGER, ext_id TEXT, pay_url TEXT, note TEXT,
-          created_at INTEGER, updated_at INTEGER, handled_by INTEGER
-        );
-        CREATE INDEX IF NOT EXISTS idx_dep_user ON deposits(tg_id, created_at);
-        CREATE INDEX IF NOT EXISTS idx_dep_status ON deposits(status, method);
         """)
         defaults = {
             "maintenance": "0", "referral_bonus": "100", "daily_bonus": "25",
