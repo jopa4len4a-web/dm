@@ -150,7 +150,7 @@
     return map;
   };
   const cloneTo=document.body;
-  const animateFlight=(source,destination,fade)=>{
+  const animateFlight=(source,destination,fade,delay)=>{
     if(!source||!destination)return;
     const a=source.rect||source,b=destination.rect||destination;
     const node=(source.node||source).cloneNode(true);
@@ -163,11 +163,12 @@
     node.style.transformOrigin='top left';
     cloneTo.appendChild(node);
     const dx=b.left-a.left,dy=b.top-a.top,sx=b.width/a.width,sy=b.height/a.height;
-    requestAnimationFrame(()=>{
+    const fly=()=>requestAnimationFrame(()=>{
       node.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+sx+','+sy+')';
       if(fade)node.style.opacity='0';
     });
-    setTimeout(()=>node.remove(),480);
+    if(delay)setTimeout(fly,delay);else fly();
+    setTimeout(()=>node.remove(),480+(delay||0));
   };
   const animateStateChange=(oldState,newState,oldVisuals,oldDeckRect)=>{
     if(!oldState||!newState)return;
