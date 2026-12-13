@@ -30,6 +30,15 @@
     <div class="dm-hint">Выберите карту в руке. Для защиты сначала выберите карту соперника на столе, затем свою карту.</div>
   </div>`;
   document.body.appendChild(root);
+  const resume = document.createElement('button');
+  resume.id = 'dmResumeGame';
+  resume.className = 'secondary';
+  resume.textContent = 'Вернуться к текущей партии';
+  resume.style.cssText = 'display:none;margin:0 0 14px;width:100%';
+  resume.onclick = () => window.openGame(sessionStorage.getItem('dm_current_lobby'));
+  const home = document.getElementById('home');
+  if (home) home.insertBefore(resume, home.querySelector('.section'));
+  if (sessionStorage.getItem('dm_current_lobby')) resume.style.display = 'block';
   let lobbyId = null, selected = null, target = null, snapshot = null, timer = null, busy = false;
   const $ = id => document.getElementById(id);
   const suit = s => ({'♠':'♠','♥':'♥','♦':'♦','♣':'♣'}[s] || s);
@@ -85,6 +94,8 @@
   window.openGame=async id=>{
     lobbyId=id||window.dmCurrentLobbyId||sessionStorage.getItem('dm_current_lobby');
     if(!lobbyId)return toast('Сначала создайте или выберите стол');
+    sessionStorage.setItem('dm_current_lobby', lobbyId);
+    if (resume) resume.style.display = 'block';
     selected=null;target=null;root.classList.add('open');$('dmStatus').textContent='Подключаемся к столу…';
     await refresh();if(timer)clearInterval(timer);timer=setInterval(refresh,1300);
   };
