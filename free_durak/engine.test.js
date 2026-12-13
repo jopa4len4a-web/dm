@@ -80,7 +80,7 @@ test("if the table is not fully covered, all passes return control to defender",
 
 test("taking collects both attack and defense cards", () => {
   const g = state({
-    hands:[[],[card("♥-8","♥","8")]],
+    hands:[[card("♦-8","♦","8")],[card("♥-8","♥","8")]],
     table:[{attack:card("♣-6","♣","6"),defense:card("♣-7","♣","7"),by:0}]
   });
   const next = take(g,1);
