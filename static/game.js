@@ -73,7 +73,7 @@
   @media(max-width:390px){.dm-wrap{padding-left:9px;padding-right:9px;gap:5px}.dm-seats{min-height:clamp(128px,21vh,170px)}.dm-seat{min-width:86px;height:100px;padding-top:39px}.dm-tablebox{min-height:220px;border-radius:24px}.dm-result{left:8%;right:8%;padding:18px 14px}.dm-result .dm-result-mark{width:90px;height:90px;font-size:38px}.dm-hand{min-height:116px}.dm-hand .dm-card{height:clamp(80px,23vw,100px)}}
   @media(max-height:700px){.dm-seats{min-height:120px}.dm-tablebox{min-height:180px}.dm-hand{min-height:105px}.dm-result{padding:14px}.dm-result .dm-result-mark{width:76px;height:76px;font-size:32px}}
   `;
-  const style=document.createElement('style');style.textContent=css+extraCss+"\n  .dm-actions{display:none!important}\n  .dm-gesturebar{position:relative;z-index:2;display:flex;gap:8px;flex:0 0 37px}\n  .dm-gesture{flex:1;border:1px dashed #75bfff55;border-radius:12px;display:grid;place-items:center;color:#9ec9ee;font:800 9px Manrope;letter-spacing:1.5px;background:linear-gradient(180deg,#0b2948aa,#071a30aa);user-select:none;-webkit-user-select:none;touch-action:pan-y}\n  .dm-gesture:active{background:#1c5d8b}\n  .dm-status{cursor:pointer;touch-action:manipulation}\n  .dm-status:active{border-color:#5cd7ff;box-shadow:0 0 20px #159ce8}\n  .dm-transfer-zone{border-color:#42c8ff88;color:#8ee0ff}\n";document.head.appendChild(style);
+  const style=document.createElement('style');style.textContent=css+extraCss+"\n  .dm-actions{display:none!important}\n  .dm-gesturebar{position:relative;z-index:2;display:flex;gap:8px;flex:0 0 37px}\n  .dm-gesture{flex:1;border:1px dashed #75bfff55;border-radius:12px;display:grid;place-items:center;color:#9ec9ee;font:800 9px Manrope;letter-spacing:1.5px;background:linear-gradient(180deg,#0b2948aa,#071a30aa);user-select:none;-webkit-user-select:none;touch-action:pan-y}\n  .dm-gesture:active{background:#1c5d8b}\n  .dm-status{cursor:pointer;touch-action:manipulation}\n  .dm-status:active{border-color:#5cd7ff;box-shadow:0 0 20px #159ce8}\n  .dm-transfer-zone{border-color:#42c8ff88;color:#8ee0ff}\n";style.textContent+="\\n  /* Pure table: no visible controls, labels or action buttons. */\\n  .dm-top,.dm-handbar,.dm-hint,.dm-gesturebar,.dm-status,.dm-result,.dm-result-banner{display:none!important}\\n  .dm-wrap{padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));gap:5px}\\n  .dm-seats{min-height:clamp(120px,20vh,190px)}\\n  .dm-tablebox{margin:0;flex:1;max-height:none;min-height:220px}\\n  .dm-hand{min-height:clamp(118px,23vh,180px);padding-top:15px}\\n  .dm-deckzone{cursor:crosshair}\\n  .dm-backcard{font-size:0}\\n  .dm-count{display:none!important}\\n  .dm-table{border:0}\\n  .dm-tablebox:after{pointer-events:none}\\n  .dm-hand .dm-card{touch-action:none}\\n";document.head.appendChild(style);
   const root=document.createElement('div');root.id='dmGame';
   root.innerHTML=`<div class="dm-wrap">
     <header class="dm-top"><button class="dm-iconbtn" id="dmBack" aria-label="Назад">←</button><div><div class="dm-brand">DURAKMASTER</div><div class="dm-phase" id="dmPhase">Подключение к столу</div></div><button class="dm-iconbtn" id="dmChat" aria-label="Информация">•••</button></header>
@@ -134,15 +134,21 @@
   async function refresh(){if(!lobbyId||busy||drag)return;try{render(await api('/game/'+encodeURIComponent(lobbyId)+'/state'))}catch(e){$('dmStatus').textContent=e.message}}
   async function action(data){if(busy)return;busy=true;try{render(await api('/game/'+encodeURIComponent(lobbyId)+'/action','POST',data));selected=null;target=null;render(snapshot)}catch(e){toast(e.message)}finally{busy=false}}
   function playCard(id,zone){
-    if(!snapshot)return;const d=defender(snapshot);
+    if(!snapshot||snapshot.status!=='playing')return;
+    const d=defender(snapshot);
+    const hit=zone?.closest('#dmTable .dm-card[data-card]');
     if(d){
-      const hit=zone?.closest('#dmTable .dm-card[data-card]');
-      if(hit){const pair=snapshot.table.find(x=>x.attack.id===hit.dataset.card);if(pair&&!pair.defense){action({action:'defend',card:id,target:pair.attack.id});return}}
-      if(snapshot.rules==='transfer'&&zone?.closest('#dmTable')){action({action:'transfer',card:id});return}
-      toast('Перетащите карту на карту атаки для отбоя');return;
+      if(hit){
+        const pair=snapshot.table.find(x=>x.attack.id===hit.dataset.card);
+        const selectedCard=snapshot.hand.find(x=>x.id===id);
+        if(snapshot.rules==='transfer'&&pair&&selectedCard&&selectedCard.rank===pair.attack.rank){
+          action({action:'transfer',card:id});return;
+        }
+        if(pair&&!pair.defense){action({action:'defend',card:id,target:pair.attack.id});return}
+      }
+      return;
     }
     if(zone?.closest('#dmTable')){action({action:'attack',card:id});return}
-    toast('Перетащите карту на стол');
   }
   $('dmTable').addEventListener('click',e=>{
     const el=e.target.closest('.dm-card[data-card]');if(!el||!snapshot)return;
@@ -173,15 +179,22 @@
     const d=drag,over=document.elementFromPoint(e.clientX,e.clientY),moved=d.moved;
     clearDrag();if(!moved)return;lastDragAt=Date.now()+300;
     if(over?.closest('#dmDeckZone')&&defender(snapshot)){action({action:'take'});return}
-    if(over?.closest('#dmTransferZone')&&defender(snapshot)){action({action:'transfer',card:d.id});return}
-    if(over?.closest('#dmPassZone')){if(defender(snapshot))action({action:'finish'});else action({action:'pass'});return}
     playCard(d.id,over);
   });
   root.addEventListener('pointercancel',clearDrag);
 
-  $('dmTransferZone').addEventListener('pointerup',()=>{if(selected&&defender(snapshot))action({action:'transfer',card:selected})});
-  $('dmPassZone').addEventListener('pointerup',()=>{if(!snapshot||snapshot.status!=='playing'||!snapshot.table.length)return;if(defender(snapshot)){action({action:'finish'})}else action({action:'pass'})});
-  $('dmStatus').addEventListener('click',()=>{if(snapshot&&defender(snapshot)&&snapshot.table.length&&snapshot.table.every(x=>x.defense))action({action:'finish'})});
+  let lastFieldTap=0;
+  $('dmTable').addEventListener('pointerup',e=>{
+    if(e.target.closest('.dm-card[data-card]'))return;
+    if(!snapshot||snapshot.status!=='playing')return;
+    const now=Date.now();
+    if(now-lastFieldTap<360){
+      lastFieldTap=0;
+      if(defender(snapshot)){
+        if(snapshot.table.length&&snapshot.table.every(x=>x.defense))action({action:'finish'});
+      }else if(snapshot.table.length)action({action:'pass'});
+    }else lastFieldTap=now;
+  });
   $('dmBack').onclick=()=>{root.classList.remove('open');if(timer)clearInterval(timer);timer=null};
   $('dmResultBack').onclick=()=>{root.classList.remove('open');if(timer)clearInterval(timer);timer=null;};
   window.openGame=async id=>{
