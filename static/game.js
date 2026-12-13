@@ -2,7 +2,7 @@
   const style = document.createElement('style');
   style.textContent = `
   #dmGame{position:fixed;inset:0;z-index:30;display:none;overflow:auto;overscroll-behavior:contain;color:#edf5ff;font-family:Manrope,Arial,sans-serif;background:radial-gradient(ellipse at 50% 24%,#123b60 0%,#071a31 43%,#030b18 100%)}
-  #dmGame:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.15;background-image:radial-gradient(circle at 15% 18%,transparent 0 22px,#1c4c78 23px 24px,transparent 25px),radial-gradient(circle at 85% 65%,transparent 0 28px,#1c4c78 29px 30px,transparent 31px),linear-gradient(135deg,transparent 48%,#1d4b72 49%,transparent 50%);background-size:190px 220px,230px 250px,90px 90px}
+  #dmGame:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.15;background-image:url('/static/game-pattern.svg'),radial-gradient(circle at 15% 18%,transparent 0 22px,#1c4c78 23px 24px,transparent 25px),radial-gradient(circle at 85% 65%,transparent 0 28px,#1c4c78 29px 30px,transparent 31px);background-size:360px 520px,190px 220px,230px 250px;background-position:center top,0 0,100% 100%}
   #dmGame.open{display:block}.dm-game-wrap{position:relative;z-index:1;width:100%;max-width:760px;min-height:100%;margin:auto;padding:14px 16px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
   .dm-game-top{display:grid;grid-template-columns:54px 1fr auto;align-items:center;gap:10px;min-height:54px}
   .dm-game-back{width:52px;height:48px;border:1px solid #294968;background:linear-gradient(145deg,#0b2038,#061326);color:#eaf4ff;border-radius:17px;font-size:22px;box-shadow:0 7px 22px #0006,inset 0 1px #ffffff18}
