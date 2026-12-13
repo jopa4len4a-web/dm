@@ -220,7 +220,14 @@ def game_state(lid: str, uid: int = Depends(auth)):
         if not row or row["status"] != "playing":
             raise HTTPException(409, "Ожидаем игроков за столом")
         state = json.loads(row["state"])
-    return public_state(state, uid)
+    view = public_state(state, uid)
+    with db() as c:
+        rows = c.execute("""SELECT s.tg_id,u.username,u.first_name FROM seats s
+            JOIN users u ON u.tg_id=s.tg_id WHERE s.lobby_id=?""", (lid,)).fetchall()
+    profiles = {int(r["tg_id"]): (r["first_name"] or r["username"] or "Игрок") for r in rows}
+    for player in view["players"]:
+        player["name"] = profiles.get(int(player["id"]), "Игрок")
+    return view
 
 
 @router.post("/api/game/{lid}/action")
