@@ -57,7 +57,7 @@
     const me=s.players.find(p=>p.is_you), defender=s.defender===me?.id;
     $('dmAttack').disabled=!selected || defender || s.status!=='playing';
     $('dmAttack').textContent=defender?'Отбить':'Подкинуть';
-    $('dmTake').disabled=!defender || !s.table.length || s.status!=='playing';
+    $('dmTake').disabled=!defender || !s.table.some(x=>!x.defense) || s.status!=='playing';
     $('dmPass').disabled=defender || !s.table.length || s.status!=='playing';\n    $('dmTransfer').disabled=!defender || s.rules!=='transfer' || !selected || s.table.some(x=>x.defense) || s.status!=='playing';
   }
   async function refresh() {
