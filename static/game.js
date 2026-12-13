@@ -150,6 +150,7 @@
     }
     if(zone?.closest('#dmTable')){action({action:'attack',card:id});return}
   }
+  $('dmDeckZone').addEventListener('click',()=>{if(snapshot&&snapshot.status==='playing'&&defender(snapshot))action({action:'take'})});
   $('dmTable').addEventListener('click',e=>{
     const el=e.target.closest('.dm-card[data-card]');if(!el||!snapshot)return;
     const pair=snapshot.table.find(x=>x.attack.id===el.dataset.card);
