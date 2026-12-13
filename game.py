@@ -270,7 +270,9 @@ def queue_join(uid: int = Depends(auth)):
           WHERE l.status='waiting' AND l.private=0 AND l.max_players=2
           GROUP BY l.id HAVING COUNT(s.tg_id)=1 ORDER BY l.created_at LIMIT 1""").fetchone()
     if row:
-        return join_lobby(row["id"], uid)
+        result = join_lobby(row["id"], uid)
+        result["id"] = row["id"]
+        return result
     lid = secrets.token_urlsafe(6)
     with db() as c:
         c.execute("INSERT INTO lobbies VALUES(?,?,?,?,?,?,?,?,?)", (lid, uid, "Быстрая игра", "throw_in", 36, 2, 0, "waiting", int(time.time())))
