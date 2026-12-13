@@ -92,6 +92,40 @@
     <div class="dm-result-banner" id="dmResultBanner" hidden>Партия завершена</div>
     
   </div>`;
+
+  /* Release layout: table, cards and opponents only. All controls are gestures. */
+  const releaseStyle=document.createElement('style');
+  releaseStyle.textContent=`
+    .dm-top,.dm-handbar,.dm-hint,.dm-status,.dm-gesturebar{display:none!important}
+    .dm-wrap{width:100%;max-width:760px;height:100%;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));gap:0;justify-content:space-between}
+    .dm-seats{flex:0 0 clamp(116px,20vh,178px);min-height:0;align-items:flex-start;justify-content:center;padding-top:28px;gap:clamp(0px,2vw,12px);overflow:visible}
+    .dm-seat{min-width:clamp(76px,22vw,116px);max-width:140px;height:88px;margin:12px -5px 0;padding:33px 6px 6px;border-radius:18px}
+    .dm-seat:before{top:-25px;font-size:32px}
+    .dm-seat:after{left:-22px;right:-22px;bottom:-17px;height:55px}
+    .dm-seat b{font-size:12px}.dm-seat small{font-size:9px}
+    .dm-tablebox{flex:1 1 auto;min-height:0;max-height:none;margin:0 0 4px;padding:10px 6px;border-radius:26px;overflow:visible;display:flex}
+    .dm-tablebox:after{inset:7px;border-radius:20px}
+    .dm-board{width:100%;height:100%;gap:5px;justify-content:center}
+    .dm-deckzone{width:clamp(42px,12vw,58px);flex-basis:clamp(42px,12vw,58px)}
+    .dm-backcard{width:clamp(40px,12vw,54px);height:clamp(60px,18vw,82px);font-size:0}
+    .dm-trump{width:clamp(38px,11vw,52px);flex-basis:clamp(38px,11vw,52px)}
+    .dm-trump .dm-card{width:clamp(36px,10vw,48px);height:clamp(54px,16vw,72px)}
+    .dm-table{max-width:calc(100% - 92px);min-height:130px;gap:3px;padding:2px;border:0}
+    .dm-pair{width:clamp(43px,13vw,60px);height:clamp(64px,19vw,84px);flex-basis:clamp(43px,13vw,60px)}
+    .dm-pair .dm-card{width:clamp(40px,12vw,54px);height:clamp(58px,17vw,76px);padding:4px;font-size:14px}
+    .dm-pair .dm-card.defense{left:10px;top:10px}
+    .dm-hand{flex:0 0 clamp(112px,22vh,176px);min-height:0;width:100%;padding:18px 4px 5px;overflow:visible;justify-content:center;align-items:flex-end;touch-action:pan-y}
+    .dm-hand .dm-card{width:clamp(45px,13.5vw,72px);height:clamp(76px,20vw,112px);flex-basis:clamp(45px,13.5vw,72px);margin-left:clamp(-22px,-4.5vw,-10px);padding:6px;font-size:18px;border-radius:10px;touch-action:none}
+    .dm-hand .dm-card small{font-size:11px}
+    .dm-hand .dm-card:nth-child(odd){transform:rotate(-6deg) translateY(5px)}
+    .dm-hand .dm-card:nth-child(even){transform:rotate(5deg)}
+    .dm-hand .dm-card.selected{transform:translateY(-12px) rotate(0)}
+    .dm-result{position:fixed;left:8%;right:8%;top:50%;transform:translateY(-50%);z-index:80}
+    .dm-result-banner{display:none!important}
+    #toast{z-index:2000!important}
+    @media(max-height:620px){.dm-seats{flex-basis:104px}.dm-hand{flex-basis:100px}.dm-hand .dm-card{height:72px}}
+  `;
+  document.head.appendChild(releaseStyle);
   document.body.appendChild(root);
   const resume=document.createElement('button');resume.id='dmResumeGame';resume.className='secondary';resume.textContent='Вернуться к текущей партии';resume.style.cssText='display:none;margin:0 0 14px;width:100%';resume.onclick=()=>window.openGame(sessionStorage.getItem('dm_current_lobby'));
   const home=document.getElementById('home');if(home)home.insertBefore(resume,home.querySelector('.section'));
@@ -169,7 +203,7 @@
       if(hit){
         const pair=snapshot.table.find(x=>x.attack.id===hit.dataset.card);
         const selectedCard=snapshot.hand.find(x=>x.id===id);
-        if(snapshot.rules==='transfer'&&pair&&selectedCard&&selectedCard.rank===pair.attack.rank){
+        if(snapshot.rules==='transfer'&&snapshot.players.length>2&&pair&&selectedCard&&selectedCard.rank===snapshot.table[0].attack.rank){
           action({action:'transfer',card:id});return;
         }
         if(pair&&!pair.defense){action({action:'defend',card:id,target:pair.attack.id});return}
@@ -186,7 +220,7 @@
   });
   $('dmHand').addEventListener('click',e=>{const el=e.target.closest('.dm-card[data-card]');if(!el||Date.now()<lastDragAt)return;selected=selected===el.dataset.card?null:el.dataset.card;render(snapshot)});
   $('dmHand').addEventListener('pointerdown',e=>{
-    const el=e.target.closest('.dm-card[data-card]');if(!el||!snapshot||busy)return;
+    const el=e.target.closest('.dm-card[data-card]');if(!el||!snapshot||busy||snapshot.status!=='playing'||snapshot.turn!==me(snapshot)?.id)return;
     const item=snapshot.hand.find(c=>c.id===el.dataset.card);if(!item)return;
     drag={id:item.id,el,pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
     try{el.setPointerCapture(e.pointerId)}catch(_){}
@@ -219,9 +253,7 @@
     const now=Date.now();
     if(now-lastFieldTap<360){
       lastFieldTap=0;
-      if(defender(snapshot)){
-        if(snapshot.table.length&&snapshot.table.every(x=>x.defense))action({action:'finish'});
-      }else if(snapshot.table.length)action({action:'pass'});
+      if(!defender(snapshot)&&snapshot.table.length&&snapshot.turn===me(snapshot)?.id)action({action:'pass'});
     }else lastFieldTap=now;
   });
   $('dmBack').onclick=()=>{root.classList.remove('open');if(timer)clearInterval(timer);timer=null};
