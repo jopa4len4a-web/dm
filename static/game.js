@@ -114,6 +114,7 @@
     .dm-pair{width:clamp(43px,13vw,60px);height:clamp(64px,19vw,84px);flex-basis:clamp(43px,13vw,60px)}
     .dm-pair .dm-card{width:clamp(40px,12vw,54px);height:clamp(58px,17vw,76px);padding:4px;font-size:14px}
     .dm-pair .dm-card.defense{left:10px;top:10px}
+    .dm-pair .dm-card.drop-target{outline:3px solid #49e0ff;box-shadow:0 0 24px #25c9ffcc;transform:translateY(-3px)}
     .dm-hand{flex:0 0 clamp(112px,22vh,176px);min-height:0;width:100%;padding:18px 4px 5px;overflow:visible;justify-content:center;align-items:flex-end;touch-action:pan-y}
     .dm-hand .dm-card{width:clamp(45px,13.5vw,72px);height:clamp(76px,20vw,112px);flex-basis:clamp(45px,13.5vw,72px);margin-left:clamp(-22px,-4.5vw,-10px);padding:6px;font-size:18px;border-radius:10px;touch-action:none}
     .dm-hand .dm-card small{font-size:11px}
@@ -150,7 +151,7 @@
     }
     $('dmDeckCount').textContent=s.deck_count+' карт';
     $('dmDeck').textContent=s.deck_count?'КОЛОДА':'ПУСТО';
-    $('dmOpponents').innerHTML=s.players.filter(p=>!p.is_you).map((p,i)=>'<div class="dm-seat '+(s.turn===p.id?'active':'')+'"><b>Соперник '+(i+1)+'</b><small>'+p.cards+' карт'+(s.passed.includes(p.id)?' · пас':'')+'</small></div>').join('');
+    $('dmOpponents').innerHTML=s.players.filter(p=>!p.is_you).map((p,i)=>'<div class="dm-seat '+(s.turn===p.id?'active':'')+'"><b>'+String(p.name||('Соперник '+(i+1))).replace(/[&<>"]/g,'')+'</b><small>'+p.cards+' карт'+(s.passed.includes(p.id)?' · пас':'')+'</small></div>').join('');
     $('dmTrump').innerHTML=s.trump?card(s.trump):'';
     $('dmTable').innerHTML=s.table.map(pair=>'<div class="dm-pair">'+card(pair.attack).replace('dm-card','dm-card '+(target===pair.attack.id?'target':''))+(pair.defense?card(pair.defense).replace('dm-card','dm-card defense'):'')+'</div>').join('');
     $('dmHand').innerHTML=s.hand.map(c=>card(c).replace('dm-card','dm-card '+(selected===c.id?'selected':''))).join('');
@@ -203,7 +204,7 @@
       if(hit){
         const pair=snapshot.table.find(x=>x.attack.id===hit.dataset.card);
         const selectedCard=snapshot.hand.find(x=>x.id===id);
-        if(snapshot.rules==='transfer'&&snapshot.players.length>2&&pair&&selectedCard&&selectedCard.rank===snapshot.table[0].attack.rank){
+        if(snapshot.rules==='transfer'&&snapshot.players.length>2&&pair&&!snapshot.table.some(x=>x.defense)&&selectedCard&&selectedCard.rank===snapshot.table[0].attack.rank){
           action({action:'transfer',card:id});return;
         }
         if(pair&&!pair.defense){action({action:'defend',card:id,target:pair.attack.id});return}
@@ -212,7 +213,7 @@
     }
     if(zone?.closest('#dmTable')){action({action:'attack',card:id});return}
   }
-  $('dmDeckZone').addEventListener('click',()=>{if(snapshot&&snapshot.status==='playing'&&defender(snapshot))action({action:'take'})});
+  $('dmDeckZone').addEventListener('click',()=>{if(snapshot&&snapshot.status==='playing'&&defender(snapshot)&&snapshot.turn===me(snapshot)?.id)action({action:'take'})});
   $('dmTable').addEventListener('click',e=>{
     const el=e.target.closest('.dm-card[data-card]');if(!el||!snapshot)return;
     const pair=snapshot.table.find(x=>x.attack.id===el.dataset.card);
@@ -234,6 +235,9 @@
     const over=document.elementFromPoint(e.clientX,e.clientY);
     $('dmTable').classList.toggle('drop',!!over?.closest('#dmTable'));
     $('dmDeckZone').classList.toggle('drop',!!over?.closest('#dmDeckZone'));
+    root.querySelectorAll('#dmTable .dm-card.drop-target').forEach(el=>el.classList.remove('drop-target'));
+    const hit=over?.closest('#dmTable .dm-card[data-card]');
+    if(hit&&defender(snapshot)){const pair=snapshot.table.find(x=>x.attack.id===hit.dataset.card);if(pair&&!pair.defense)hit.classList.add('drop-target')}
     e.preventDefault();
   },{passive:false});
   function clearDrag(){if(!drag)return;if(drag.ghost)drag.ghost.remove();drag.el.classList.remove('drag-source');drag=null;$('dmTable').classList.remove('drop');$('dmDeckZone').classList.remove('drop')}
