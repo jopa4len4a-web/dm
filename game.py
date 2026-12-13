@@ -78,7 +78,7 @@ class FriendRequestIn(BaseModel):
     username: str
 
 
-@router.get("/friends")
+@router.get("/api/friends")
 def friends(uid: int = Depends(auth)):
     with db() as c:
         accepted = c.execute("""SELECT u.tg_id,u.username,u.first_name,f.created_at
@@ -96,7 +96,7 @@ def friends(uid: int = Depends(auth)):
             "outgoing":[dict(x) for x in outgoing]}
 
 
-@router.post("/friends/request")
+@router.post("/api/friends/request")
 async def add_friend(data: FriendRequestIn, uid: int = Depends(auth)):
     username = data.username.strip().lstrip("@")[:64]
     if not username or not username.replace("_","").isalnum():
@@ -122,7 +122,7 @@ async def add_friend(data: FriendRequestIn, uid: int = Depends(auth)):
     return {"ok":True}
 
 
-@router.post("/friends/{friend_id}/accept")
+@router.post("/api/friends/{friend_id}/accept")
 def accept_friend(friend_id: int, uid: int = Depends(auth)):
     low, high = sorted((uid, friend_id))
     with db() as c:
@@ -135,7 +135,7 @@ def accept_friend(friend_id: int, uid: int = Depends(auth)):
     return {"ok":True}
 
 
-@router.delete("/friends/{friend_id}")
+@router.delete("/api/friends/{friend_id}")
 def remove_friend(friend_id: int, uid: int = Depends(auth)):
     low, high = sorted((uid,friend_id))
     with db() as c:
@@ -144,11 +144,11 @@ def remove_friend(friend_id: int, uid: int = Depends(auth)):
     return {"ok":True}
 
 
-@router.post("/lobbies/{lid}/invite/{friend_id}")
+@router.post("/api/lobbies/{lid}/invite/{friend_id}")
 async def invite_friend(lid: str, friend_id: int, uid: int = Depends(auth)):
     with db() as c:
         lobby = c.execute("SELECT * FROM lobbies WHERE id=?", (lid,)).fetchone()
-        if not lobby or lobby["status"] not in ("waiting","playing"):
+        if not lobby or lobby["status"] != "waiting":
             raise HTTPException(404, "Стол недоступен")
         if not c.execute("SELECT 1 FROM seats WHERE lobby_id=? AND tg_id=?", (lid,uid)).fetchone():
             raise HTTPException(403, "Сначала войдите за этот стол")
