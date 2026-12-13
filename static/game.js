@@ -115,6 +115,7 @@
     .dm-pair .dm-card{width:clamp(40px,12vw,54px);height:clamp(58px,17vw,76px);padding:4px;font-size:14px}
     .dm-pair .dm-card.defense{left:10px;top:10px}
     .dm-pair .dm-card.drop-target{outline:3px solid #49e0ff;box-shadow:0 0 24px #25c9ffcc;transform:translateY(-3px)}
+    .dm-seat.drop-target{outline:3px solid #4fe3ff;box-shadow:0 0 28px #26caffcc;transform:translateY(-3px)}
     .dm-hand{flex:0 0 clamp(112px,22vh,176px);min-height:0;width:100%;padding:18px 4px 5px;overflow:visible;justify-content:center;align-items:flex-end;touch-action:pan-y}
     .dm-hand .dm-card{width:clamp(45px,13.5vw,72px);height:clamp(76px,20vw,112px);flex-basis:clamp(45px,13.5vw,72px);margin-left:clamp(-22px,-4.5vw,-10px);padding:6px;font-size:18px;border-radius:10px;touch-action:none}
     .dm-hand .dm-card small{font-size:11px}
@@ -136,6 +137,20 @@
   const card=c=>c?`<div class="dm-card ${red(c)?'red':''}" data-card="${c.id}"><div>${c.rank}<br><small>${c.suit}</small></div><div style="align-self:flex-end">${c.suit}</div></div>`:'';
   const me=s=>s.players.find(p=>p.is_you);
   const defender=s=>s.defender===me(s)?.id;
+  const nextDefenderId=s=>{
+    const own=s.players.findIndex(p=>p.is_you);
+    if(own<0)return null;
+    for(let step=1;step<s.players.length;step++){
+      const p=s.players[(own+step)%s.players.length];
+      if(p.id!==s.attacker&&p.cards>0)return p.id;
+    }
+    return null;
+  };
+  const canTransfer=(s,id)=>{
+    if(!s||s.rules!=='transfer'||s.players.length<3||!defender(s)||!s.table.length||s.table.some(p=>p.defense))return false;
+    const c=s.hand.find(x=>x.id===id),next=s.players.find(p=>p.id===nextDefenderId(s));
+    return !!(c&&next&&c.rank===s.table[0].attack.rank&&next.cards>=s.table.length+1);
+  };
   function render(s){
     snapshot=s;
     $('dmPhase').textContent=s.status==='finished'?'Партия завершена':(defender(s)?'Ваша защита':'Ваш ход');
@@ -151,7 +166,7 @@
     }
     $('dmDeckCount').textContent=s.deck_count+' карт';
     $('dmDeck').textContent=s.deck_count?'КОЛОДА':'ПУСТО';
-    $('dmOpponents').innerHTML=s.players.filter(p=>!p.is_you).map((p,i)=>'<div class="dm-seat '+(s.turn===p.id?'active':'')+'"><b>'+String(p.name||('Соперник '+(i+1))).replace(/[&<>"]/g,'')+'</b><small>'+p.cards+' карт'+(s.passed.includes(p.id)?' · пас':'')+'</small></div>').join('');
+    $('dmOpponents').innerHTML=s.players.filter(p=>!p.is_you).map((p,i)=>'<div class="dm-seat '+(s.turn===p.id?'active':'')+'" data-player-id="'+p.id+'"><b>'+String(p.name||('Соперник '+(i+1))).replace(/[&<>"]/g,'')+'</b><small>'+p.cards+' карт'+(s.passed.includes(p.id)?' · пас':'')+'</small></div>').join('');
     $('dmTrump').innerHTML=s.trump?card(s.trump):'';
     $('dmTable').innerHTML=s.table.map(pair=>'<div class="dm-pair">'+card(pair.attack).replace('dm-card','dm-card '+(target===pair.attack.id?'target':''))+(pair.defense?card(pair.defense).replace('dm-card','dm-card defense'):'')+'</div>').join('');
     $('dmHand').innerHTML=s.hand.map(c=>card(c).replace('dm-card','dm-card '+(selected===c.id?'selected':''))).join('');
@@ -201,12 +216,12 @@
     const d=defender(snapshot);
     const hit=zone?.closest('#dmTable .dm-card[data-card]');
     if(d){
+      const seat=zone?.closest('.dm-seat[data-player-id]');
+      if(seat&&canTransfer(snapshot,id)&&String(seat.dataset.playerId)===String(nextDefenderId(snapshot))){
+        action({action:'transfer',card:id});return;
+      }
       if(hit){
         const pair=snapshot.table.find(x=>x.attack.id===hit.dataset.card);
-        const selectedCard=snapshot.hand.find(x=>x.id===id);
-        if(snapshot.rules==='transfer'&&snapshot.players.length>2&&pair&&!snapshot.table.some(x=>x.defense)&&selectedCard&&selectedCard.rank===snapshot.table[0].attack.rank){
-          action({action:'transfer',card:id});return;
-        }
         if(pair&&!pair.defense){action({action:'defend',card:id,target:pair.attack.id});return}
       }
       return;
@@ -235,9 +250,11 @@
     const over=document.elementFromPoint(e.clientX,e.clientY);
     $('dmTable').classList.toggle('drop',!!over?.closest('#dmTable'));
     $('dmDeckZone').classList.toggle('drop',!!over?.closest('#dmDeckZone'));
-    root.querySelectorAll('#dmTable .dm-card.drop-target').forEach(el=>el.classList.remove('drop-target'));
+    root.querySelectorAll('.drop-target').forEach(el=>el.classList.remove('drop-target'));
     const hit=over?.closest('#dmTable .dm-card[data-card]');
     if(hit&&defender(snapshot)){const pair=snapshot.table.find(x=>x.attack.id===hit.dataset.card);if(pair&&!pair.defense)hit.classList.add('drop-target')}
+    const seat=over?.closest('.dm-seat[data-player-id]');
+    if(seat&&canTransfer(snapshot,drag.id)&&String(seat.dataset.playerId)===String(nextDefenderId(snapshot)))seat.classList.add('drop-target')
     e.preventDefault();
   },{passive:false});
   function clearDrag(){if(!drag)return;if(drag.ghost)drag.ghost.remove();drag.el.classList.remove('drag-source');drag=null;$('dmTable').classList.remove('drop');$('dmDeckZone').classList.remove('drop')}
