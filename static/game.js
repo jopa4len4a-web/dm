@@ -73,7 +73,7 @@
   @media(max-width:390px){.dm-wrap{padding-left:9px;padding-right:9px;gap:5px}.dm-seats{min-height:clamp(128px,21vh,170px)}.dm-seat{min-width:86px;height:100px;padding-top:39px}.dm-tablebox{min-height:220px;border-radius:24px}.dm-result{left:8%;right:8%;padding:18px 14px}.dm-result .dm-result-mark{width:90px;height:90px;font-size:38px}.dm-hand{min-height:116px}.dm-hand .dm-card{height:clamp(80px,23vw,100px)}}
   @media(max-height:700px){.dm-seats{min-height:120px}.dm-tablebox{min-height:180px}.dm-hand{min-height:105px}.dm-result{padding:14px}.dm-result .dm-result-mark{width:76px;height:76px;font-size:32px}}
   `;
-  const style=document.createElement('style');style.textContent=css+extraCss+"\n  .dm-actions{display:none!important}\n  .dm-gesturebar{position:relative;z-index:2;display:flex;gap:8px;flex:0 0 37px}\n  .dm-gesture{flex:1;border:1px dashed #75bfff55;border-radius:12px;display:grid;place-items:center;color:#9ec9ee;font:800 9px Manrope;letter-spacing:1.5px;background:linear-gradient(180deg,#0b2948aa,#071a30aa);user-select:none;-webkit-user-select:none;touch-action:pan-y}\n  .dm-gesture:active{background:#1c5d8b}\n  .dm-status{cursor:pointer;touch-action:manipulation}\n  .dm-status:active{border-color:#5cd7ff;box-shadow:0 0 20px #159ce8}\n  .dm-transfer-zone{border-color:#42c8ff88;color:#8ee0ff}\n";style.textContent+="\n  /* Pure table: no visible controls, labels or action buttons. */\n  .dm-top,.dm-handbar,.dm-hint,.dm-gesturebar,.dm-status,.dm-result,.dm-result-banner{display:none!important}\n  .dm-wrap{padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));gap:5px}\n  .dm-seats{min-height:clamp(120px,20vh,190px)}\n  .dm-tablebox{margin:0;flex:1;max-height:none;min-height:220px}\n  .dm-hand{min-height:clamp(118px,23vh,180px);padding-top:15px}\n  .dm-deckzone{cursor:crosshair}\n  .dm-backcard{font-size:0}\n  .dm-count{display:none!important}\n  .dm-table{border:0}\n  .dm-tablebox:after{pointer-events:none}\n  .dm-hand .dm-card{touch-action:none}\n";document.head.appendChild(style);
+  const style=document.createElement('style');style.textContent=css+extraCss+"\n  .dm-actions{display:none!important}\n  .dm-gesturebar{position:relative;z-index:2;display:flex;gap:8px;flex:0 0 37px}\n  .dm-gesture{flex:1;border:1px dashed #75bfff55;border-radius:12px;display:grid;place-items:center;color:#9ec9ee;font:800 9px Manrope;letter-spacing:1.5px;background:linear-gradient(180deg,#0b2948aa,#071a30aa);user-select:none;-webkit-user-select:none;touch-action:pan-y}\n  .dm-gesture:active{background:#1c5d8b}\n  .dm-status{cursor:pointer;touch-action:manipulation}\n  .dm-status:active{border-color:#5cd7ff;box-shadow:0 0 20px #159ce8}\n  .dm-transfer-zone{border-color:#42c8ff88;color:#8ee0ff}\n";style.textContent+="\\n  .dm-status{display:block!important;position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;font-size:10px;padding:6px 10px;pointer-events:none}\\n  .dm-seat.waiting{opacity:.72;border-style:dashed}\\n  .dm-wait-cards{display:flex;justify-content:center;margin-top:9px}\\n  .dm-wait-cards i{display:block;width:15px;height:23px;margin-left:-6px;border:1px solid #9bdcff;border-radius:4px;background:repeating-linear-gradient(135deg,#17685f 0 3px,#104b4b 3px 6px);box-shadow:0 2px 5px #0008}\\n  .dm-wait-cards i:first-child{margin-left:0}\\n";document.head.appendChild(style);
   const root=document.createElement('div');root.id='dmGame';
   root.innerHTML=`<div class="dm-wrap">
     <header class="dm-top"><button class="dm-iconbtn" id="dmBack" aria-label="Назад">←</button><div><div class="dm-brand">DURAKMASTER</div><div class="dm-phase" id="dmPhase">Подключение к столу</div></div><button class="dm-iconbtn" id="dmChat" aria-label="Информация">•••</button></header>
@@ -131,7 +131,36 @@
     $('dmHint').textContent=defender(s)?'Перетащите карту на карту атаки. На колоду — взять. Нижняя зона — завершить раунд.':'Перетащите карту на стол. Нижняя зона — пас.';
 
   }
-  async function refresh(){if(!lobbyId||busy||drag)return;try{render(await api('/game/'+encodeURIComponent(lobbyId)+'/state'))}catch(e){$('dmStatus').textContent=e.message}}
+  function renderWaiting(info){
+    const lobby=info?.lobby||{};
+    const seated=info?.players||[];
+    const max=Math.max(2,Number(lobby.max_players)||2);
+    const others=seated.filter(p=>String(p.tg_id)!==String(window.dmCurrentUserId||''));
+    const slots=Math.max(1,max-1);
+    $('dmOpponents').innerHTML=Array.from({length:slots},(_,i)=>{
+      const p=others[i];
+      const name=p?(p.first_name||p.username||'Игрок'):'Ожидаем игрока';
+      const count=p?'<small>Подключён</small>':'<small>Место свободно</small>';
+      return '<div class="dm-seat '+(p?'active':'waiting')+'"><b>'+String(name).replace(/[&<>"]/g,'')+'</b>'+count+'<div class="dm-wait-cards"><i></i><i></i><i></i><i></i><i></i></div></div>';
+    }).join('');
+    $('dmTable').innerHTML='';
+    $('dmHand').innerHTML='';
+    $('dmTrump').innerHTML='';
+    $('dmStatus').textContent='Ожидаем начала партии · '+seated.length+'/'+max;
+    $('dmDeck').textContent='КОЛОДА';
+    $('dmDeckCount').textContent='';
+    $('dmResult').hidden=true;
+    $('dmResultBanner').hidden=true;
+  }
+  async function refresh(){
+    if(!lobbyId||busy||drag)return;
+    try{render(await api('/game/'+encodeURIComponent(lobbyId)+'/state'))}
+    catch(e){
+      if(String(e.message).includes('Ожидаем игроков')){
+        try{renderWaiting(await api('/lobbies/'+encodeURIComponent(lobbyId)))}catch(_){$('dmStatus').textContent='Ожидаем соперников'}
+      }else $('dmStatus').textContent=e.message;
+    }
+  }
   async function action(data){if(busy)return;busy=true;try{render(await api('/game/'+encodeURIComponent(lobbyId)+'/action','POST',data));selected=null;target=null;render(snapshot)}catch(e){toast(e.message)}finally{busy=false}}
   function playCard(id,zone){
     if(!snapshot||snapshot.status!=='playing')return;
