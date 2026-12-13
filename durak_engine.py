@@ -72,7 +72,7 @@ def _next_attacker(state, after_index=None):
     for step in range(1, len(players) + 1):
         idx = (start + step) % len(players)
         uid = players[idx]
-        if uid != defender_id and uid not in state["passed"]:
+        if uid != defender_id and uid not in state["passed"] and _hand(state, uid):
             return uid
     return None
 
@@ -146,6 +146,9 @@ def apply_action(state, uid, action, card=None, target=None):
     if state.get("status") != "playing":
         raise ValueError("Партия уже завершена")
     player_index = _index(state, uid)
+    # Migrate unfinished rounds created by the previous engine version.
+    if state.get("turn") is None and state.get("phase") == "attack":
+        state["turn"] = _next_attacker(state) or _player_id(state, state["defender"])
     if state.get("turn") != uid:
         raise ValueError("Сейчас ход другого игрока")
     defender_id = _player_id(state, state["defender"])
