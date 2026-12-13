@@ -1,7 +1,7 @@
 :root{--bg:#081713;--panel:#10251f;--panel2:#16332a;--line:#285346;--text:#e8f5ef;--muted:#91b4a6;--accent:#35c99a;--green:#73e0b8;--danger:#df837b}
 body{background:radial-gradient(100% 48% at 50% -10%,#1c5947 0%,#0c211b 48%,#07110e 100%) fixed;color:var(--text)}
 .brand .mark{border:0;background:linear-gradient(145deg,#1c6b53,#123b30);box-shadow:0 8px 22px #020b08,inset 0 1px #ffffff30}
-.play-hero{position:relative;isolation:isolate;overflow:hidden;min-height:205px;padding:23px 20px 19px;margin:0 0 25px;border:1px solid #28765d;border-radius:22px;background:linear-gradient(120deg,#123a2e,#0d2821 56%,#0b1e19);box-shadow:0 22px 48px -28px #000,inset 0 1px #ffffff16}
+.brand .mark img{display:block;width:28px;height:28px}.play-hero{position:relative;isolation:isolate;overflow:hidden;min-height:205px;padding:23px 20px 19px;margin:0 0 25px;border:1px solid #28765d;border-radius:22px;background:linear-gradient(120deg,#123a2e,#0d2821 56%,#0b1e19);box-shadow:0 22px 48px -28px #000,inset 0 1px #ffffff16}
 .play-hero:after{content:"";position:absolute;z-index:-1;width:230px;height:230px;border:1px solid #42d5a533;border-radius:50%;right:-92px;top:-93px;box-shadow:0 0 0 18px #42d5a00a,0 0 0 38px #42d5a008}
 .hero-emblem{position:absolute;width:132px;height:132px;right:12px;top:31px;opacity:.95;filter:drop-shadow(0 15px 24px #020b08aa)}
 .play-hero .eyebrow{color:#8de5c4;letter-spacing:2px;font-weight:700;font-size:9px}
