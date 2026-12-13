@@ -85,6 +85,7 @@ test("taking collects both attack and defense cards", () => {
   });
   const next = take(g,1);
   assert.equal(next.players[1].hand.length,3);
+  assert.equal(next.discard.length,0);
   assert.equal(next.phase,"attack");
   assert.equal(next.attacker,0);
 });
