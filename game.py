@@ -176,6 +176,8 @@ def create_lobby(data: LobbyCreate, uid: int = Depends(auth)):
         raise HTTPException(400, "Invalid rules")
     if data.max_players not in (2, 3, 4, 5, 6):
         raise HTTPException(400, "Invalid player count")
+    if data.rules == "transfer" and data.max_players < 3:
+        raise HTTPException(400, "Переводной дурак требует минимум трёх игроков")
     lid = secrets.token_urlsafe(6)
     with db() as c:
         c.execute("INSERT INTO lobbies VALUES(?,?,?,?,?,?,?,?,?)",
