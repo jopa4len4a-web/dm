@@ -298,7 +298,7 @@
   const clearDrag=()=>{
     if(!drag)return;
     if(drag.ghost)drag.ghost.remove();
-    if(drag.el)drag.el.classList.remove('dragging');
+    if(drag.el)drag.el.classList.remove('dragging','selected');
     root.querySelectorAll('.drop').forEach(el=>el.classList.remove('drop'));
     root.querySelectorAll('.drop-target').forEach(el=>el.classList.remove('drop-target'));
     drag=null;
@@ -377,10 +377,7 @@
     clearDrag();
     if(d.moved){lastDragAt=Date.now()+350;performDrop(d.id,over);return;}
     selected=selected===d.id?null:d.id;
-    if(selected){
-      const el=$('dmHand').querySelector('[data-card="'+CSS.escape(selected)+'"]');
-      if(el)el.classList.add('selected');
-    }
+    $('dmHand').querySelectorAll('.dm-card[data-card]').forEach(el=>el.classList.toggle('selected',el.dataset.card===selected));
   });
   root.addEventListener('pointercancel',clearDrag);
   $('dmDeck').addEventListener('click',()=>{
@@ -398,7 +395,7 @@
     if(timer)clearInterval(timer);
     timer=null;
     root.classList.remove('open');
-    try{window.Telegram?.WebApp?.BackButton?.hide()}catch(_){}
+    try{const back=window.Telegram?.WebApp?.BackButton;if(back){back.offClick(closeGame);back.hide()}}catch(_){}
   };
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))closeGame()});
   window.closeGameOverlay=closeGame;
@@ -415,7 +412,7 @@
       await refresh();
       timer=setInterval(refresh,1000);
       const back=window.Telegram?.WebApp?.BackButton;
-      if(back){back.show();back.onClick(closeGame)}
+      if(back){back.offClick(closeGame);back.show();back.onClick(closeGame)}
     }catch(e){$('dmStateLine').textContent=e.message}
   };
 })();
