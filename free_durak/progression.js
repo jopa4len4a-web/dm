@@ -19,7 +19,7 @@ export const COSMETICS = Object.freeze({
     { id: "wave", label: "Приветствие", unlockAt: 0 },
     { id: "well_played", label: "Хорошая игра", unlockAt: 80 },
     { id: "thinking", label: "Думаю", unlockAt: 200 },
-    { id: " gg", label: "До встречи", unlockAt: 350 },
+    { id: "bye", label: "До встречи", unlockAt: 350 },
   ],
 });
 
