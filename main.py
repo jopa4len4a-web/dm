@@ -9,6 +9,7 @@ from core import APP_NAME
 
 @asynccontextmanager
 async def lifespan(_):
+    tasks = []
     if game.BOT:
         tasks.append(asyncio.create_task(game.DP.start_polling(game.BOT)))
     yield
@@ -19,7 +20,7 @@ async def lifespan(_):
 
 
 app = FastAPI(title=APP_NAME, lifespan=lifespan)
-for r in (game.router,)
+for r in (game.router,):
     app.include_router(r)
 
 
