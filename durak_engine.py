@@ -104,12 +104,9 @@ def apply_action(state, uid, action, card=None, target=None):
             raise ValueError("Эта карта не у вас на руках")
         ranks = {x["attack"]["rank"] for x in state["table"]}
         ranks.update(x["defense"]["rank"] for x in state["table"] if x["defense"])
-        if state["table"] and card[-1:] not in ranks and card[:-1] not in ranks:
-            # IDs are suit+rank; compare rank using the card object below.
-            selected = next(c for c in hand if c["id"] == card)
-            if selected["rank"] not in ranks:
-                raise ValueError("Можно подкидывать только карты совпадающего достоинства")
         selected = next(c for c in hand if c["id"] == card)
+        if state["table"] and selected["rank"] not in ranks:
+            raise ValueError("Можно подкидывать только карты совпадающего достоинства")
         hand.remove(selected)
         state["table"].append({"attack": selected, "defense": None, "by": uid})
         state["phase"] = "defend"
