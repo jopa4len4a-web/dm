@@ -1,4 +1,4 @@
-"""Игровая часть: профиль, лобби, заявки на бонусы, базовая админка, Telegram-бот."""
+"""Игровая часть: профиль, друзья, лобби, базовая админка и Telegram-бот."""
 import asyncio, json, os, secrets, time
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
@@ -7,7 +7,7 @@ from aiogram.types import Message, WebAppInfo, InlineKeyboardMarkup, InlineKeybo
 from aiogram.filters import CommandStart
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from core import APP_NAME, BOT_TOKEN, WEBAPP_URL, ALLOW_DEMO, db, ensure_user, get_setting, set_setting, credit, auth, is_admin, require_admin, notify
+from core import APP_NAME, BOT_TOKEN, WEBAPP_URL, ALLOW_DEMO, db, ensure_user, get_setting, set_setting, auth, is_admin, require_admin, notify
 from durak_engine import new_game, apply_action, public_state
 
 router = APIRouter()
@@ -31,21 +31,9 @@ class LobbyCreate(BaseModel):
     private: bool = False
 
 
-class AmountRequest(BaseModel):
-    amount: int
-    note: str = ""
-
-
 class SettingUpdate(BaseModel):
     key: str
     value: str
-
-
-class CreditRequest(BaseModel):
-    tg_id: int
-    amount: int
-    bucket: str = "bonus"
-    reason: str = "admin_adjustment"
 
 
 @router.get("/api/config")
@@ -59,7 +47,7 @@ def me(uid: int = Depends(auth)):
     with db() as c:
         refs = c.execute("SELECT COUNT(*) n FROM referrals WHERE inviter=?", (uid,)).fetchone()["n"]
     return {"id": uid, "username": u["username"], "first_name": u["first_name"], "lang": u["lang"],
-            "balance": u["balance"], "bonus_balance": u["bonus_balance"], "referrals": refs, "is_admin": is_admin(uid),
+            "referrals": refs, "is_admin": is_admin(uid),
             "referral_link": f"https://t.me/{os.getenv('BOT_USERNAME', 'DurakMasterGame')}?start={uid}"}
 
 
@@ -281,28 +269,8 @@ def queue_join(uid: int = Depends(auth)):
     return {"ok": True, "waiting": True, "id": lid}
 
 
-# ── заявки на бонусы ──
-@router.post("/api/requests/{kind}")
-def create_request(kind: str, data: AmountRequest, uid: int = Depends(auth)):
-    if kind not in ("bonus_credit", "bonus_debit"):
-        raise HTTPException(400, "Unsupported request")
-    if not 1 <= data.amount <= 1000000:
-        raise HTTPException(400, "Invalid amount")
-    rid = secrets.token_urlsafe(8)
-    with db() as c:
-        c.execute("INSERT INTO requests VALUES(?,?,?,?,?,'pending',?,NULL)", (rid, uid, kind, data.amount, data.note[:300], int(time.time())))
-    return {"ok": True, "request_id": rid, "status": "pending"}
-
-
-@router.get("/api/requests")
-def my_requests(uid: int = Depends(auth)):
-    with db() as c:
-        rows = c.execute("SELECT id,kind,amount,note,status,created_at FROM requests WHERE tg_id=? ORDER BY created_at DESC LIMIT 50", (uid,)).fetchall()
-    return [dict(r) for r in rows]
-
-
 # ── базовая админка ──
-SETTING_KEYS = ("maintenance", "referral_bonus", "daily_bonus", "welcome_text")
+SETTING_KEYS = ("maintenance", "welcome_text")
 
 
 @router.get("/api/admin/overview")
@@ -311,9 +279,7 @@ def admin_overview(uid: int = Depends(auth)):
     with db() as c:
         users = c.execute("SELECT COUNT(*) n FROM users").fetchone()["n"]
         waiting = c.execute("SELECT COUNT(*) n FROM lobbies WHERE status='waiting'").fetchone()["n"]
-        pending = c.execute("SELECT COUNT(*) n FROM requests WHERE status='pending'").fetchone()["n"]
-        req = c.execute("SELECT * FROM requests WHERE status='pending' ORDER BY created_at DESC LIMIT 100").fetchall()
-    return {"users": users, "waiting_lobbies": waiting, "pending_requests": pending, "requests": [dict(x) for x in req]}
+    return {"users": users, "waiting_lobbies": waiting}
 
 
 @router.get("/api/admin/settings")
@@ -331,37 +297,11 @@ def admin_setting(data: SettingUpdate, uid: int = Depends(auth)):
     return {"ok": True}
 
 
-@router.post("/api/admin/credit")
-def admin_credit(data: CreditRequest, uid: int = Depends(auth)):
-    require_admin(uid)
-    if data.bucket not in ("balance", "bonus") or abs(data.amount) > 1000000:
-        raise HTTPException(400, "Invalid adjustment")
-    with db() as c:
-        credit(c, data.tg_id, data.amount, data.bucket, data.reason, uid)
-    return {"ok": True}
-
-
-@router.post("/api/admin/requests/{rid}/resolve")
-def resolve_request(rid: str, data: dict, uid: int = Depends(auth)):
-    require_admin(uid)
-    status = data.get("status")
-    if status not in ("approved", "rejected"):
-        raise HTTPException(400, "Invalid status")
-    with db() as c:
-        r = c.execute("SELECT * FROM requests WHERE id=? AND status='pending'", (rid,)).fetchone()
-        if not r:
-            raise HTTPException(404, "Request not found")
-        if status == "approved":
-            credit(c, r["tg_id"], r["amount"] if r["kind"] == "bonus_credit" else -r["amount"], "bonus", r["kind"], uid)
-        c.execute("UPDATE requests SET status=?,handled_by=? WHERE id=?", (status, uid, rid))
-    return {"ok": True}
-
-
 @router.get("/api/admin/users")
 def admin_users(q: str = "", uid: int = Depends(auth)):
     require_admin(uid)
     with db() as c:
-        rows = c.execute("SELECT tg_id,username,first_name,balance,bonus_balance,created_at FROM users WHERE CAST(tg_id AS TEXT) LIKE ? OR username LIKE ? ORDER BY created_at DESC LIMIT 100", (f"%{q}%", f"%{q}%")).fetchall()
+        rows = c.execute("SELECT tg_id,username,first_name,created_at FROM users WHERE CAST(tg_id AS TEXT) LIKE ? OR username LIKE ? ORDER BY created_at DESC LIMIT 100", (f"%{q}%", f"%{q}%")).fetchall()
     return [dict(r) for r in rows]
 
 
