@@ -49,7 +49,7 @@ test("after a defense the original attacker gets first throw-in opportunity", ()
     players:3, attacker:0, defender:1,
     hands:[ [card("♦-7","♦","7")], [card("♣-7","♣","7")], [card("♦-9","♦","9")] ]
   });
-  const next = defend(g,1,"♥-8",0);
+  const next = defend(g,1,"♣-7",0);
   assert.equal(next.phase,"throw-in");
   assert.equal(next.turn,0);
 });
