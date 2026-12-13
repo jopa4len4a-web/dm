@@ -91,15 +91,15 @@ function finishBout(game, took) {
     }
     sortHand(hand, game.trumpSuit);
   }
-  const nextAttacker = took
-    ? nextActive(game, oldDefender)
-    : oldDefender;
   game.discard.push(...game.table.flatMap(p => p.defense ? [p.attack, p.defense] : [p.attack]));
   game.table = [];
   game.passed = [];
   drawToSix(game, oldAttacker, oldDefender);
   finishCheck(game);
   if (game.status === "finished") return;
+  const nextAttacker = took || !isActive(game, oldDefender)
+    ? nextActive(game, oldDefender)
+    : oldDefender;
   if (nextAttacker === null || !isActive(game, nextAttacker)) {
     game.status = "finished";
     game.result = "draw";
@@ -125,9 +125,12 @@ function finishBout(game, took) {
 function nextThrower(game, from) {
   return nextActive(game, from, [game.defender, ...game.passed]);
 }
-function beginThrowIn(game, afterSeat) {
+function beginThrowIn(game, afterSeat, includeSeat = false) {
   game.phase = "throw-in";
-  const next = nextThrower(game, afterSeat);
+  const next = includeSeat && isActive(game, afterSeat) &&
+    afterSeat !== game.defender && !game.passed.includes(afterSeat)
+    ? afterSeat
+    : nextThrower(game, afterSeat);
   if (next === null) {
     if (game.table.every(p => p.defense)) finishBout(game, false);
     else {
@@ -223,7 +226,8 @@ export function defend(state, seat, cardId, pairIndex) {
   if (!beats(pair.attack, card, game.trumpSuit)) throw new Error("Эта карта не бьёт выбранную.");
   hand.splice(index, 1);
   pair.defense = card;
-  beginThrowIn(game, game.attacker);
+  game.passed = [];
+  beginThrowIn(game, game.attacker, true);
   game.message = "Карта отбита. Можно подкинуть или пропустить.";
   return game;
 }
