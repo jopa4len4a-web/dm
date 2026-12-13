@@ -68,7 +68,7 @@ class DurakEngineTests(unittest.TestCase):
     def test_defender_cannot_finish_after_covering_without_attackers_passing(self):
         game = state(
             deck=[card("♦", "8")],
-            hands={101: [card("♣", "6")], 202: [card("♣", "7")]},
+            hands={101: [card("♣", "6"), card("♦", "7")], 202: [card("♣", "7")]},
         )
         apply_action(game, 101, "attack", "♣6")
         apply_action(game, 202, "defend", "♣7", "♣6")
