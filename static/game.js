@@ -78,7 +78,8 @@
     else action({action:'attack',card:selected});
   };
   $('dmTake').onclick=()=>action({action:'take'});
-  $('dmPass').onclick=()=>action({action:'pass'});\n  $('dmTransfer').onclick=()=>{if(selected)action({action:'transfer',card:selected})};
+  $('dmPass').onclick=()=>action({action:'pass'});
+  $('dmTransfer').onclick=()=>{if(selected)action({action:'transfer',card:selected})};
   $('dmBack').onclick=()=>{root.classList.remove('open');if(timer)clearInterval(timer);timer=null};
   window.openGame=async id=>{
     lobbyId=id||window.dmCurrentLobbyId||sessionStorage.getItem('dm_current_lobby');
