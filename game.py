@@ -187,27 +187,33 @@ def create_lobby(data: LobbyCreate, uid: int = Depends(auth)):
 @router.post("/api/lobbies/{lid}/join")
 def join_lobby(lid: str, uid: int = Depends(auth)):
     with db() as c:
+        c.execute("BEGIN IMMEDIATE")
         l = c.execute("SELECT * FROM lobbies WHERE id=?", (lid,)).fetchone()
-        if not l or l["status"] != "waiting":
+        if not l:
             raise HTTPException(404, "Lobby unavailable")
         already = c.execute("SELECT 1 FROM seats WHERE lobby_id=? AND tg_id=?", (lid,uid)).fetchone()
-        if l["private"] and uid != l["owner"] and not already:
+        n = c.execute("SELECT COUNT(*) n FROM seats WHERE lobby_id=?", (lid,)).fetchone()["n"]
+        if already:
+            return {"ok": True, "players": n, "started": l["status"] in ("playing", "finished"), "already_joined": True}
+        if l["status"] != "waiting":
+            raise HTTPException(409, "Партия уже началась или завершена")
+        if l["private"] and uid != l["owner"]:
             invite = c.execute("SELECT 1 FROM lobby_invites WHERE lobby_id=? AND invitee=? AND status='pending'", (lid,uid)).fetchone()
             if not invite:
                 raise HTTPException(403, "Это приватный стол. Попросите друга прислать приглашение.")
-        n = c.execute("SELECT COUNT(*) n FROM seats WHERE lobby_id=?", (lid,)).fetchone()["n"]
         if n >= l["max_players"]:
             raise HTTPException(409, "Table is full")
-        c.execute("INSERT OR IGNORE INTO seats VALUES(?,?,?)", (lid, uid, n))
+        c.execute("INSERT INTO seats VALUES(?,?,?)", (lid, uid, n))
         c.execute("UPDATE lobby_invites SET status='joined' WHERE lobby_id=? AND invitee=?", (lid,uid))
-        n = c.execute("SELECT COUNT(*) n FROM seats WHERE lobby_id=?", (lid,)).fetchone()["n"]
-        if n >= l["max_players"]:
+        n += 1
+        started = n >= l["max_players"]
+        if started:
             c.execute("UPDATE lobbies SET status='playing' WHERE id=?", (lid,))
             players = [r["tg_id"] for r in c.execute("SELECT tg_id FROM seats WHERE lobby_id=? ORDER BY seat", (lid,)).fetchall()]
             state = new_game(dict(l), players)
             c.execute("DELETE FROM games WHERE lobby_id=?", (lid,))
             c.execute("INSERT INTO games VALUES(?,?,?,?)", (secrets.token_urlsafe(8), lid, json.dumps(state, ensure_ascii=False), int(time.time())))
-    return {"ok": True, "players": n, "started": n >= l["max_players"]}
+    return {"ok": True, "players": n, "started": started}
 
 
 @router.get("/api/game/{lid}/state")
@@ -217,7 +223,7 @@ def game_state(lid: str, uid: int = Depends(auth)):
         member = c.execute("SELECT 1 FROM seats WHERE lobby_id=? AND tg_id=?", (lid,uid)).fetchone()
         if not member:
             raise HTTPException(403, "Вы не участник этого стола")
-        if not row or row["status"] != "playing":
+        if not row or row["status"] not in ("playing", "finished"):
             raise HTTPException(409, "Ожидаем игроков за столом")
         state = json.loads(row["state"])
     view = public_state(state, uid)
@@ -246,6 +252,8 @@ def game_action(lid: str, data: dict, uid: int = Depends(auth)):
         except ValueError as exc:
             raise HTTPException(400, str(exc))
         c.execute("UPDATE games SET state=?,updated_at=? WHERE lobby_id=?", (json.dumps(state, ensure_ascii=False), int(time.time()), lid))
+        if state.get("status") == "finished":
+            c.execute("UPDATE lobbies SET status='finished' WHERE id=?", (lid,))
     return public_state(state, uid)
 
 
