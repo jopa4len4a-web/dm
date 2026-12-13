@@ -117,6 +117,8 @@
     const d=drag,over=document.elementFromPoint(e.clientX,e.clientY),moved=d.moved;
     clearDrag();if(!moved)return;lastDragAt=Date.now()+300;
     if(over?.closest('#dmDeckZone')&&defender(snapshot)){action({action:'take'});return}
+    if(over?.closest('#dmTransferZone')&&defender(snapshot)){action({action:'transfer',card:d.id});return}
+    if(over?.closest('#dmPassZone')){if(defender(snapshot))action({action:'finish'});else action({action:'pass'});return}
     playCard(d.id,over);
   });
   root.addEventListener('pointercancel',clearDrag);
