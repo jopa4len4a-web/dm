@@ -35,7 +35,7 @@ class DurakEngineTests(unittest.TestCase):
         filler = [card("♦", rank) for rank in ("6", "7", "8", "9", "10", "J", "Q", "K")]
         game = state(
             deck=filler,
-            hands={101: [card("♣", "6")], 202: [card("♣", "7")]},
+            hands={101: [card("♣", "6"), card("♦", "7")], 202: [card("♣", "7")]},
         )
         apply_action(game, 101, "attack", "♣6")
         self.assertEqual(game["turn"], 202)
@@ -51,7 +51,7 @@ class DurakEngineTests(unittest.TestCase):
         game = state(
             players=(101, 202, 303), deck=filler,
             hands={
-                101: [card("♣", "6")],
+                101: [card("♣", "6"), card("♦", "7")],
                 202: [card("♣", "7")],
                 303: [card("♥", "6")],
             },
