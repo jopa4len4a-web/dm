@@ -53,9 +53,10 @@ async function quick(){try{let r=await api('/queue/join','POST',{});toast(r.wait
 async function loadProfile(){await loadMe()}
 async function copyRef(){let e=document.getElementById('refLink');try{await navigator.clipboard.writeText(e.value);toast('Ссылка скопирована')}catch(_){e.select();document.execCommand('copy');toast('Скопировано')}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadPublicConfig(){try{const cfg=await api('/config');if(cfg.welcome_text){const note=document.querySelector('.hero-note');if(note)note.textContent=cfg.welcome_text;}}catch(_){}}
 function syncTransferRule(){const count=+document.getElementById('players').value;const option=document.querySelector('#rules option[value="transfer"]');if(option){option.disabled=count<3;if(count<3&&document.getElementById('rules').value==='transfer')document.getElementById('rules').value='throw_in';}}
 document.getElementById('players').addEventListener('change',syncTransferRule);syncTransferRule();
-applyLang();loadMe();loadLobbies();const invitedLobby=new URLSearchParams(location.search).get('lobby');if(invitedLobby){window.dmCurrentLobbyId=invitedLobby;sessionStorage.setItem('dm_current_lobby',invitedLobby);setTimeout(()=>join(invitedLobby),500);}
+applyLang();loadPublicConfig();loadMe();loadLobbies();const invitedLobby=new URLSearchParams(location.search).get('lobby');if(invitedLobby){window.dmCurrentLobbyId=invitedLobby;sessionStorage.setItem('dm_current_lobby',invitedLobby);setTimeout(()=>join(invitedLobby),500);}
 </script>
 
 <script src="/static/admin.js?v=a4f7906"></script>
