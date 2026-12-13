@@ -38,7 +38,8 @@ class SettingUpdate(BaseModel):
 
 @router.get("/api/config")
 def config():
-    return {"name": APP_NAME, "webapp_url": WEBAPP_URL, "demo_mode": ALLOW_DEMO}
+    return {"name": APP_NAME, "webapp_url": WEBAPP_URL, "demo_mode": ALLOW_DEMO,
+            "welcome_text": get_setting("welcome_text", "Играй с друзьями. Без ставок и платежей.")}
 
 
 @router.get("/api/me")
