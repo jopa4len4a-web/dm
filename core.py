@@ -55,6 +55,21 @@ def init_db():
           id INTEGER PRIMARY KEY AUTOINCREMENT, inviter INTEGER, invited INTEGER UNIQUE,
           created_at INTEGER
         );
+        CREATE TABLE IF NOT EXISTS friend_requests(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, sender INTEGER NOT NULL, receiver INTEGER NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL,
+          UNIQUE(sender,receiver), CHECK(sender <> receiver)
+        );
+        CREATE INDEX IF NOT EXISTS idx_friend_requests_receiver ON friend_requests(receiver,status);
+        CREATE TABLE IF NOT EXISTS friendships(
+          user_low INTEGER NOT NULL, user_high INTEGER NOT NULL, created_at INTEGER NOT NULL,
+          PRIMARY KEY(user_low,user_high), CHECK(user_low < user_high)
+        );
+        CREATE TABLE IF NOT EXISTS lobby_invites(
+          lobby_id TEXT NOT NULL, inviter INTEGER NOT NULL, invitee INTEGER NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL,
+          PRIMARY KEY(lobby_id,invitee)
+        );
         CREATE TABLE IF NOT EXISTS requisites(
           id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, bank TEXT, details TEXT,
           holder TEXT, active INTEGER DEFAULT 1, created_at INTEGER
