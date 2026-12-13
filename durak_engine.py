@@ -30,8 +30,10 @@ def new_game(lobby, player_ids):
                 candidates.append((min(lows), i))
         if candidates:
             first = min(candidates)[1]
+    defender_index = (first + 1) % len(player_ids)
     return {
         "version": 1, "status": "playing", "rules": lobby["rules"], "deck_size": lobby["deck"],
+        "attack_limit": len(hands[str(player_ids[defender_index])]),
         "players": player_ids, "hands": hands, "deck": deck, "trump": trump,
         "trump_suit": trump_suit, "attacker": first, "defender": (first + 1) % len(player_ids),
         "table": [], "passed": [], "phase": "attack", "turn": player_ids[first],
@@ -83,6 +85,7 @@ def _finish_round(state, took):
         return
     state["attacker"] = next_attacker
     state["defender"] = (next_attacker + 1) % len(players)
+    state["attack_limit"] = len(state["hands"][str(players[state["defender"]])])
     state["phase"] = "attack"
     state["turn"] = players[next_attacker]
     state["message"] = "Новый заход"
@@ -99,7 +102,7 @@ def apply_action(state, uid, action, card=None, target=None):
     if action == "attack":
         if uid == defender or uid in state["passed"]:
             raise ValueError("Сейчас нельзя подкидывать")
-        if len(state["table"]) >= 6 or len(state["table"]) >= max(1, len(state["hands"][str(defender)])):
+        if len(state["table"]) >= 6 or len(state["table"]) >= max(1, state.get("attack_limit", len(state["hands"][str(defender)]))):
             raise ValueError("Больше нельзя подкинуть")
         if not card or card not in [c["id"] for c in hand]:
             raise ValueError("Эта карта не у вас на руках")
@@ -149,6 +152,7 @@ def apply_action(state, uid, action, card=None, target=None):
         state["table"].append({"attack": selected, "defense": None, "by": uid})
         state["attacker"] = state["defender"]
         state["defender"] = (state["defender"] + 1) % len(state["players"])
+        state["attack_limit"] = len(state["hands"][str(state["players"][state["defender"]])])
         state["passed"] = []
         state["turn"] = state["players"][state["defender"]]
         state["message"] = "Перевод на следующего игрока"
