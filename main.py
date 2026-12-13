@@ -3,13 +3,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-import game, payments, withdrawals
+import game
 from core import APP_NAME
 
 
 @asynccontextmanager
 async def lifespan(_):
-    tasks = [asyncio.create_task(payments.poller())]
     if game.BOT:
         tasks.append(asyncio.create_task(game.DP.start_polling(game.BOT)))
     yield
@@ -20,7 +19,7 @@ async def lifespan(_):
 
 
 app = FastAPI(title=APP_NAME, lifespan=lifespan)
-for r in (game.router, payments.router, withdrawals.router):
+for r in (game.router,)
     app.include_router(r)
 
 
