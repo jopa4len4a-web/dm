@@ -40,6 +40,7 @@
   @media(max-width:420px){.dm-game-wrap{padding-left:12px;padding-right:12px}.dm-felt{padding:15px 9px;min-height:270px;border-radius:25px}.dm-center{gap:8px;min-height:132px}.dm-center>div:first-child{flex-basis:48px}.dm-pile{width:47px;height:69px}.dm-trump{flex-basis:48px}.dm-table{max-width:calc(100% - 108px);gap:3px}.dm-pair{width:58px;height:82px}.dm-pair .dm-card{width:47px;height:68px;padding:5px}.dm-pair .dm-card:nth-child(2){left:11px;top:11px}.dm-hand{min-height:112px;padding-top:16px}.dm-controls{gap:6px}.dm-controls button{min-height:49px;border-radius:13px}}
   @media(max-height:690px){.dm-felt{margin-top:14px;min-height:245px}.dm-hand{min-height:105px}.dm-game-wrap{padding-top:9px}}
 
+  style.textContent += "\n  .dm-hand .dm-card{touch-action:none;cursor:grab}\n  .dm-card.dragging{opacity:.18}\n  .dm-drag-ghost{position:fixed;z-index:1000;pointer-events:none;transform:translate(-50%,-65%) rotate(-5deg) scale(1.08);filter:drop-shadow(0 15px 22px #000b)}\n  .dm-table.drop-ready{outline:2px dashed #4bd5ff;outline-offset:4px;background:#27b9ff18;box-shadow:0 0 22px #1ca8e755}\n  .dm-pile.drop-ready{outline:2px solid #4bd5ff;box-shadow:0 0 24px #1ca8e7aa}\n  .dm-controls button{min-height:44px}\n";
   document.head.appendChild(style);
   const root = document.createElement('div');
   root.id = 'dmGame';
@@ -82,7 +83,7 @@
       if(pair && target===pair.attack.id) el.style.outline='2px solid #d7c79f';
     });
     $('dmHand').innerHTML = s.hand.map(c=>card(c, selected===c.id?'selected':'')).join('');
-    $('dmHand').querySelectorAll('.dm-card').forEach(el=>el.addEventListener('click',()=>{selected=selected===el.dataset.card?null:el.dataset.card;render(s)}));
+    $('dmHand').querySelectorAll('.dm-card').forEach(el=>el.addEventListener('click',()=>{if(Date.now()<suppressCardClickUntil)return;selected=selected===el.dataset.card?null:el.dataset.card;render(s)}));
     $('dmStatus').textContent = s.status==='finished' ? (s.loser===s.players.find(p=>p.is_you)?.id?'Вы остались с картами — вы проиграли':(s.winner===s.players.find(p=>p.is_you)?.id?'Вы выиграли':'Ничья')) : (s.message || 'Ваш ход');
     const me=s.players.find(p=>p.is_you), defender=s.defender===me?.id;
     $('dmAttack').disabled=!selected || defender || s.status!=='playing';
@@ -102,6 +103,73 @@
     catch(e){toast(e.message)}
     finally{busy=false}
   }
+
+  let dragState = null, suppressCardClickUntil = 0;
+  const handNode = $('dmHand');
+  handNode.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.dm-card[data-card]');
+    if (!el || !snapshot || busy) return;
+    const item = snapshot.hand.find(c => c.id === el.dataset.card);
+    if (!item) return;
+    dragState = {id:item.id, el, x:e.clientX, y:e.clientY, pointerId:e.pointerId, moved:false};
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  root.addEventListener('pointermove', e => {
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    const dx=e.clientX-dragState.x, dy=e.clientY-dragState.y;
+    if (!dragState.moved && Math.hypot(dx,dy)<7) return;
+    dragState.moved=true;
+    dragState.el.classList.add('dragging');
+    if (!dragState.ghost) {
+      dragState.ghost=dragState.el.cloneNode(true);
+      dragState.ghost.classList.remove('dragging','selected');
+      dragState.ghost.classList.add('dm-drag-ghost');
+      document.body.appendChild(dragState.ghost);
+    }
+    dragState.ghost.style.left=e.clientX+'px';
+    dragState.ghost.style.top=e.clientY+'px';
+    const over=document.elementFromPoint(e.clientX,e.clientY);
+    $('dmTable').classList.toggle('drop-ready',!!over?.closest('#dmTable'));
+    $('dmDeck').classList.toggle('drop-ready',!!over?.closest('#dmDeck'));
+    e.preventDefault();
+  }, {passive:false});
+  root.addEventListener('pointerup', e => {
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    const d=dragState, over=document.elementFromPoint(e.clientX,e.clientY);
+    if (d.ghost) d.ghost.remove();
+    d.el.classList.remove('dragging');
+    dragState=null;
+    $('dmTable').classList.remove('drop-ready');
+    $('dmDeck').classList.remove('drop-ready');
+    if (!d.moved) return;
+    suppressCardClickUntil=Date.now()+450;
+    if (over?.closest('#dmDeck') && snapshot?.defender===snapshot?.players.find(p=>p.is_you)?.id) {
+      action({action:'take'}); return;
+    }
+    const defender=snapshot?.defender===snapshot?.players.find(p=>p.is_you)?.id;
+    if (defender) {
+      const attackCard=over?.closest('#dmTable .dm-card[data-card]');
+      if (attackCard) {
+        const pair=snapshot.table.find(x=>x.attack.id===attackCard.dataset.card);
+        if (pair && !pair.defense) { action({action:'defend',card:d.id,target:pair.attack.id}); return; }
+      }
+      if (snapshot.rules==='transfer' && over?.closest('#dmTable')) { action({action:'transfer',card:d.id}); return; }
+      toast('Для отбоя перетащите карту прямо на карту атаки');
+    } else if (over?.closest('#dmTable')) {
+      action({action:'attack',card:d.id});
+    } else {
+      toast('Перетащите карту на стол, чтобы подкинуть');
+    }
+  });
+  root.addEventListener('pointercancel', () => {
+    if (!dragState) return;
+    if (dragState.ghost) dragState.ghost.remove();
+    dragState.el.classList.remove('dragging');
+    dragState=null;
+    $('dmTable').classList.remove('drop-ready');
+    $('dmDeck').classList.remove('drop-ready');
+  });
+
   $('dmAttack').onclick=()=>{
     if(!selected)return;
     const me=snapshot?.players.find(p=>p.is_you),def=snapshot?.defender===me?.id;
