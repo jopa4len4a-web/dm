@@ -91,7 +91,9 @@ function finishBout(game, took) {
     }
     sortHand(hand, game.trumpSuit);
   }
-  game.discard.push(...game.table.flatMap(p => p.defense ? [p.attack, p.defense] : [p.attack]));
+  if (!took) {
+    game.discard.push(...game.table.flatMap(p => p.defense ? [p.attack, p.defense] : [p.attack]));
+  }
   game.table = [];
   game.passed = [];
   drawToSix(game, oldAttacker, oldDefender);
