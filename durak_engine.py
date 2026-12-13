@@ -128,8 +128,12 @@ def apply_action(state, uid, action, card=None, target=None):
         pair["defense"] = selected
         state["message"] = "Карта отбита"
         if all(x["defense"] for x in state["table"]):
-            state["phase"] = "attack"
-            state["turn"] = None
+            attackers = [p for p in state["players"] if p != defender]
+            if all(p in state["passed"] for p in attackers):
+                _finish_round(state, False)
+            else:
+                state["phase"] = "attack"
+                state["turn"] = None
     elif action == "take":
         if uid != defender:
             raise ValueError("Только защищающийся может взять карты")
