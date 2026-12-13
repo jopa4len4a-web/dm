@@ -288,7 +288,7 @@ export function pass(gameState, seat) {
   const allBeaten = game.table.every((p) => p.defense);
 
   if (allPassed && allBeaten) {
-    const nextAttacker = nextActiveSeat(game, game.defender);
+    const nextAttacker = game.defender;
     game.lastSuccessfulDefender = game.defender;
     refillHands(game, game.attacker);
     startNextBout(game, nextAttacker);
