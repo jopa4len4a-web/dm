@@ -93,14 +93,6 @@ def set_setting(key, value):
         c.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", (key, value))
 
 
-def credit(c, tg_id, amount, bucket, reason, actor=0):
-    """Изменить баланс и записать в журнал. Вызывать внутри открытой транзакции."""
-    col = "balance" if bucket == "balance" else "bonus_balance"
-    c.execute(f"UPDATE users SET {col}=MAX(0,{col}+?) WHERE tg_id=?", (amount, tg_id))
-    c.execute("INSERT INTO ledger(tg_id,amount,bucket,reason,actor,created_at) VALUES(?,?,?,?,?,?)",
-              (tg_id, amount, bucket, reason, actor, int(time.time())))
-
-
 def verify_init_data(init_data: str):
     if not BOT_TOKEN:
         return None
@@ -131,8 +123,6 @@ def ensure_user(tg_id, username="", first_name="", lang="ru", referrer=None):
             inviter = c.execute("SELECT 1 FROM users WHERE tg_id=?", (referrer,)).fetchone()
             if not exists and inviter:
                 c.execute("INSERT INTO referrals(inviter,invited,created_at) VALUES(?,?,?)", (referrer, tg_id, int(time.time())))
-                bonus = int(get_setting("referral_bonus", "100"))
-                credit(c, referrer, bonus, "bonus", "referral", 0)
 
 
 def current_user(x_telegram_init_data: Optional[str], x_demo_user: Optional[str]):
