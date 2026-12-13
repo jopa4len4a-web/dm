@@ -53,7 +53,7 @@
     });
     $('dmHand').innerHTML = s.hand.map(c=>card(c, selected===c.id?'selected':'')).join('');
     $('dmHand').querySelectorAll('.dm-card').forEach(el=>el.addEventListener('click',()=>{selected=selected===el.dataset.card?null:el.dataset.card;render(s)}));
-    $('dmStatus').textContent = s.status==='finished' ? (s.winner===s.players.find(p=>p.is_you)?.id?'Вы выиграли':'Партия завершена') : (s.message || 'Ваш ход');
+    $('dmStatus').textContent = s.status==='finished' ? (s.loser===s.players.find(p=>p.is_you)?.id?'Вы остались с картами — вы проиграли':(s.winner===s.players.find(p=>p.is_you)?.id?'Вы выиграли':'Ничья')) : (s.message || 'Ваш ход');
     const me=s.players.find(p=>p.is_you), defender=s.defender===me?.id;
     $('dmAttack').disabled=!selected || defender || s.status!=='playing';
     $('dmAttack').textContent=defender?'Отбить':'Подкинуть';
