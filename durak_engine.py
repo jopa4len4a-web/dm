@@ -138,7 +138,7 @@ def apply_action(state, uid, action, card=None, target=None):
     elif action == "transfer":
         if uid != defender or state["rules"] != "transfer":
             raise ValueError("Перевод недоступен")
-        if any(x["defense"] for x in state["table"]):
+        if not state["table"] or any(x["defense"] for x in state["table"]):
             raise ValueError("Перевод возможен только до первого отбоя")
         if not card or card not in [c["id"] for c in hand]:
             raise ValueError("Выберите карту для перевода")
