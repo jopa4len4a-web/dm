@@ -73,7 +73,7 @@ class DurakEngineTests(unittest.TestCase):
         apply_action(game, 101, "attack", "♣6")
         apply_action(game, 202, "defend", "♣7", "♣6")
         with self.assertRaisesRegex(ValueError, "завершают атакующие"):
-            apply_action(game, 202, "finish")
+            apply_action(game, 101, "finish")
 
     def test_take_collects_both_attack_and_defense_cards(self):
         game = state(
