@@ -36,6 +36,7 @@
   @media(max-height:660px){.dm-wrap{gap:5px;padding-top:5px}.dm-seats{min-height:44px}.dm-tablebox{min-height:0}.dm-hand{min-height:80px;padding-top:7px}.dm-hand .dm-card{height:62px}.dm-status{padding:5px 10px}}
   `;
 
+  const extraCss = `
   /* Screenshot-matched end-of-game composition, adapted for free play. */
   #dmGame{background:radial-gradient(ellipse at 50% 40%,#0b2542 0%,#06172b 58%,#020a15 100%)}
   #dmGame:before{opacity:.12;background-size:300px 440px}
@@ -71,8 +72,8 @@
   .dm-result-banner{position:absolute;z-index:7;left:10%;right:10%;bottom:clamp(130px,23vh,190px);padding:12px 16px;border:1px solid #25638d;border-radius:28px;background:#06182beF;text-align:center;color:#e9f5ff;font-weight:800;font-size:13px;box-shadow:0 0 20px #159de633}
   @media(max-width:390px){.dm-wrap{padding-left:9px;padding-right:9px;gap:5px}.dm-seats{min-height:clamp(128px,21vh,170px)}.dm-seat{min-width:86px;height:100px;padding-top:39px}.dm-tablebox{min-height:220px;border-radius:24px}.dm-result{left:8%;right:8%;padding:18px 14px}.dm-result .dm-result-mark{width:90px;height:90px;font-size:38px}.dm-hand{min-height:116px}.dm-hand .dm-card{height:clamp(80px,23vw,100px)}}
   @media(max-height:700px){.dm-seats{min-height:120px}.dm-tablebox{min-height:180px}.dm-hand{min-height:105px}.dm-result{padding:14px}.dm-result .dm-result-mark{width:76px;height:76px;font-size:32px}}
-
-  const style=document.createElement('style');style.textContent=css+"\n  .dm-actions{display:none!important}\n  .dm-gesturebar{position:relative;z-index:2;display:flex;gap:8px;flex:0 0 37px}\n  .dm-gesture{flex:1;border:1px dashed #75bfff55;border-radius:12px;display:grid;place-items:center;color:#9ec9ee;font:800 9px Manrope;letter-spacing:1.5px;background:linear-gradient(180deg,#0b2948aa,#071a30aa);user-select:none;-webkit-user-select:none;touch-action:pan-y}\n  .dm-gesture:active{background:#1c5d8b}\n  .dm-status{cursor:pointer;touch-action:manipulation}\n  .dm-status:active{border-color:#5cd7ff;box-shadow:0 0 20px #159ce8}\n  .dm-transfer-zone{border-color:#42c8ff88;color:#8ee0ff}\n";document.head.appendChild(style);
+  `;
+  const style=document.createElement('style');style.textContent=css+extraCss+"\n  .dm-actions{display:none!important}\n  .dm-gesturebar{position:relative;z-index:2;display:flex;gap:8px;flex:0 0 37px}\n  .dm-gesture{flex:1;border:1px dashed #75bfff55;border-radius:12px;display:grid;place-items:center;color:#9ec9ee;font:800 9px Manrope;letter-spacing:1.5px;background:linear-gradient(180deg,#0b2948aa,#071a30aa);user-select:none;-webkit-user-select:none;touch-action:pan-y}\n  .dm-gesture:active{background:#1c5d8b}\n  .dm-status{cursor:pointer;touch-action:manipulation}\n  .dm-status:active{border-color:#5cd7ff;box-shadow:0 0 20px #159ce8}\n  .dm-transfer-zone{border-color:#42c8ff88;color:#8ee0ff}\n";document.head.appendChild(style);
   const root=document.createElement('div');root.id='dmGame';
   root.innerHTML=`<div class="dm-wrap">
     <header class="dm-top"><button class="dm-iconbtn" id="dmBack" aria-label="Назад">←</button><div><div class="dm-brand">DURAKMASTER</div><div class="dm-phase" id="dmPhase">Подключение к столу</div></div><button class="dm-iconbtn" id="dmChat" aria-label="Информация">•••</button></header>
