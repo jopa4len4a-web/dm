@@ -15,7 +15,7 @@
   .dm-status{font-size:12px;text-align:center;color:#d4dfd1;min-height:20px;margin:8px 0}
   .dm-hand{display:flex;justify-content:center;align-items:flex-end;gap:0;padding:12px 2px 4px;overflow-x:auto;min-height:112px}
   .dm-hand .dm-card{flex:0 0 58px;margin-left:-12px;transition:transform .15s;cursor:pointer}.dm-hand .dm-card:first-child{margin-left:0}.dm-hand .dm-card.selected{transform:translateY(-14px);outline:2px solid #d6c59c}
-  .dm-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.dm-controls button{border:1px solid #536a55;border-radius:12px;background:#1b2b20;color:#e8eadf;padding:13px 8px;font-weight:700;font-size:12px}.dm-controls button.main{background:#c9bd9e;color:#172018;border-color:#c9bd9e}.dm-controls button:disabled{opacity:.35}
+  .dm-controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.dm-controls button{border:1px solid #536a55;border-radius:12px;background:#1b2b20;color:#e8eadf;padding:13px 8px;font-weight:700;font-size:12px}.dm-controls button.main{background:#c9bd9e;color:#172018;border-color:#c9bd9e}.dm-controls button:disabled{opacity:.35}
   .dm-hint{font-size:10px;color:#8fa092;text-align:center;margin-top:12px;line-height:1.5}
   @media(max-width:420px){.dm-felt{min-height:270px;padding:13px}.dm-hand .dm-card{flex-basis:54px;width:54px;height:77px;margin-left:-17px}.dm-card{width:54px;height:77px}.dm-pair{width:69px}.dm-center{gap:13px}}
   `;
@@ -26,7 +26,7 @@
     <div class="dm-game-top"><button class="dm-game-back" id="dmBack">← Назад</button><div><div class="dm-game-title">DURAKMASTER</div><div class="dm-game-meta" id="dmGameMeta">Онлайн-партия</div></div><div class="dm-game-meta" id="dmDeckMeta">Колода: —</div></div>
     <div class="dm-felt"><div class="dm-opponents" id="dmOpponents"></div><div class="dm-center"><div><div class="dm-pile" id="dmDeck">КОЛОДА</div><div class="dm-game-meta" style="text-align:center;margin-top:7px" id="dmDeckCount">—</div></div><div class="dm-trump" id="dmTrump"></div><div class="dm-table" id="dmTable"></div></div><div class="dm-status" id="dmStatus">Подключаемся к столу…</div></div>
     <div class="dm-game-meta" style="text-align:center">ВАШИ КАРТЫ</div><div class="dm-hand" id="dmHand"></div>
-    <div class="dm-controls"><button class="main" id="dmAttack">Подкинуть</button><button id="dmTake">Взять</button><button id="dmPass">Пас</button></div>
+    <div class="dm-controls"><button class="main" id="dmAttack">Подкинуть</button><button id="dmTake">Взять</button><button id="dmPass">Пас</button><button id="dmTransfer">Перевести</button></div>
     <div class="dm-hint">Выберите карту в руке. Для защиты сначала выберите карту соперника на столе, затем свою карту.</div>
   </div>`;
   document.body.appendChild(root);
@@ -56,9 +56,9 @@
     $('dmStatus').textContent = s.status==='finished' ? (s.winner===s.players.find(p=>p.is_you)?.id?'Вы выиграли':'Партия завершена') : (s.message || 'Ваш ход');
     const me=s.players.find(p=>p.is_you), defender=s.defender===me?.id;
     $('dmAttack').disabled=!selected || defender || s.status!=='playing';
-    $('dmAttack').textContent=defender?'Защита':'Подкинуть';
+    $('dmAttack').textContent=defender?'Отбить':'Подкинуть';
     $('dmTake').disabled=!defender || !s.table.length || s.status!=='playing';
-    $('dmPass').disabled=defender || !s.table.length || s.status!=='playing';
+    $('dmPass').disabled=defender || !s.table.length || s.status!=='playing';\n    $('dmTransfer').disabled=!defender || s.rules!=='transfer' || !selected || s.table.some(x=>x.defense) || s.status!=='playing';
   }
   async function refresh() {
     if(!lobbyId || busy)return;
@@ -78,7 +78,7 @@
     else action({action:'attack',card:selected});
   };
   $('dmTake').onclick=()=>action({action:'take'});
-  $('dmPass').onclick=()=>action({action:'pass'});
+  $('dmPass').onclick=()=>action({action:'pass'});\n  $('dmTransfer').onclick=()=>{if(selected)action({action:'transfer',card:selected})};
   $('dmBack').onclick=()=>{root.classList.remove('open');if(timer)clearInterval(timer);timer=null};
   window.openGame=async id=>{
     lobbyId=id||window.dmCurrentLobbyId||sessionStorage.getItem('dm_current_lobby');
