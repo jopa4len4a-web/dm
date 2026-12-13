@@ -28,7 +28,6 @@ def init_db():
         c.executescript("""
         CREATE TABLE IF NOT EXISTS users(
           tg_id INTEGER PRIMARY KEY, username TEXT, first_name TEXT, lang TEXT DEFAULT 'ru',
-          balance INTEGER DEFAULT 1000, bonus_balance INTEGER DEFAULT 0,
           referrer INTEGER, created_at INTEGER
         );
         CREATE TABLE IF NOT EXISTS lobbies(
@@ -41,14 +40,6 @@ def init_db():
         );
         CREATE TABLE IF NOT EXISTS games(
           id TEXT PRIMARY KEY, lobby_id TEXT, state TEXT, updated_at INTEGER
-        );
-        CREATE TABLE IF NOT EXISTS requests(
-          id TEXT PRIMARY KEY, tg_id INTEGER, kind TEXT, amount INTEGER, note TEXT,
-          status TEXT DEFAULT 'pending', created_at INTEGER, handled_by INTEGER
-        );
-        CREATE TABLE IF NOT EXISTS ledger(
-          id INTEGER PRIMARY KEY AUTOINCREMENT, tg_id INTEGER, amount INTEGER,
-          bucket TEXT, reason TEXT, actor INTEGER, created_at INTEGER
         );
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
         CREATE TABLE IF NOT EXISTS referrals(
@@ -72,8 +63,7 @@ def init_db():
         );
         """)
         defaults = {
-            "maintenance": "0", "referral_bonus": "100", "daily_bonus": "25",
-            "max_players_default": "2", "welcome_text": "Добро пожаловать в DurakMaster",
+            "maintenance": "0", "max_players_default": "2", "welcome_text": "Добро пожаловать в DurakMaster",
         }
         for k, v in defaults.items():
             c.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (k, v))
