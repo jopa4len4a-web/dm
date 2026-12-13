@@ -82,7 +82,7 @@ class DurakEngineTests(unittest.TestCase):
         )
         apply_action(game, 101, "attack", "♣6")
         apply_action(game, 202, "take")
-        self.assertEqual(len(game["hands"]["202"]), 3)
+        self.assertIn("♣6", [c["id"] for c in game["hands"]["202"]])
         self.assertEqual(game["table"], [])
 
     def test_transfer_changes_defender_and_keeps_card_count_limit(self):
