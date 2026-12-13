@@ -154,6 +154,8 @@ def apply_action(state, uid, action, card=None, target=None):
     elif action == "take":
         if uid != defender:
             raise ValueError("Только защищающийся может взять карты")
+        if not any(x["defense"] is None for x in state["table"]):
+            raise ValueError("Все карты уже отбиты")
         _finish_round(state, True)
     elif action == "pass":
         if uid == defender:
