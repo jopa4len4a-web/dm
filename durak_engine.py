@@ -77,6 +77,15 @@ def _next_attacker(state, after_index=None):
     return None
 
 
+def _next_active_index(state, after_index):
+    players = state["players"]
+    for step in range(1, len(players) + 1):
+        idx = (after_index + step) % len(players)
+        if _hand(state, players[idx]):
+            return idx
+    return after_index
+
+
 def _draw(state, uid, count):
     hand = _hand(state, uid)
     for _ in range(count):
@@ -89,21 +98,19 @@ def _finish_round(state, took):
     old_defender = state["defender"]
     old_attacker = state["attacker"]
     defender_id = _player_id(state, old_defender)
+    preferred_attacker = (old_defender + 1) % len(players) if took else (old_attacker + 1) % len(players)
     if took:
         hand = _hand(state, defender_id)
         for pair in state["table"]:
             hand.append(pair["attack"])
             if pair["defense"]:
                 hand.append(pair["defense"])
-        next_attacker = (old_defender + 1) % len(players)
-    else:
-        next_attacker = (old_attacker + 1) % len(players)
 
     state["table"] = []
     state["passed"] = []
-    # Refill clockwise from the next attacker, up to six cards per player.
+    # Refill clockwise from the preferred attacker, up to six cards per player.
     for offset in range(len(players)):
-        uid = players[(next_attacker + offset) % len(players)]
+        uid = players[(preferred_attacker + offset) % len(players)]
         _draw(state, uid, max(0, 6 - len(_hand(state, uid))))
 
     alive = [uid for uid in players if _hand(state, uid)]
@@ -116,10 +123,12 @@ def _finish_round(state, took):
         state["message"] = "Партия завершена"
         return
 
+    next_attacker = _next_active_index(state, (preferred_attacker - 1) % len(players))
+    next_defender = _next_active_index(state, next_attacker)
     state["attacker"] = next_attacker
-    state["defender"] = (next_attacker + 1) % len(players)
+    state["defender"] = next_defender
     state["throw_cursor"] = next_attacker
-    state["attack_limit"] = min(6, len(_hand(state, players[state["defender"]])))
+    state["attack_limit"] = min(6, len(_hand(state, players[next_defender])))
     state["phase"] = "attack"
     state["turn"] = players[next_attacker]
     state["message"] = "Новый заход"
@@ -207,9 +216,9 @@ def apply_action(state, uid, action, card=None, target=None):
             raise ValueError("Выберите карту для перевода")
         if selected["rank"] != state["table"][0]["attack"]["rank"]:
             raise ValueError("Для перевода нужна карта того же достоинства")
-        next_defender = (state["defender"] + 1) % len(state["players"])
+        next_defender = _next_active_index(state, state["defender"])
         next_defender_id = _player_id(state, next_defender)
-        if next_defender_id == _player_id(state, state["attacker"]):
+        if next_defender_id == _player_id(state, state["attacker"]) or next_defender_id == uid:
             raise ValueError("Некому передать атаку")
         if len(_hand(state, next_defender_id)) < len(state["table"]) + 1:
             raise ValueError("У следующего игрока недостаточно карт для перевода")
