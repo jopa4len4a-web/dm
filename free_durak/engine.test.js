@@ -10,7 +10,7 @@ function state({ players = 2, mode = "throw-in", attacker = 0, defender = 1, pha
     status: "playing", mode,
     players: Array.from({length: players}, (_,i) => ({name:"P"+i, hand:hands?.[i] || [], out:false})),
     deck, trumpSuit:"♠", trumpCard:card("♠-A","♠","A"),
-    attacker, defender, turn:defender, phase,
+    attacker, defender, turn: phase === "throw-in" ? attacker : defender, phase,
     table:table || [{attack:card("♣-6","♣","6"),defense:null,by:attacker}],
     discard:[], passed:[], boutNumber:2, defenderStartCount:6,
     maxCards:6, firstBoutLimit:5, allowFirstBoutTransfer:true,
