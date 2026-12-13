@@ -8,6 +8,7 @@ from aiogram.filters import CommandStart
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from core import APP_NAME, BOT_TOKEN, WEBAPP_URL, ALLOW_DEMO, db, ensure_user, get_setting, set_setting, credit, auth, is_admin, require_admin, notify
+from durak_engine import new_game, apply_action, public_state
 
 router = APIRouter()
 BOT = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)) if BOT_TOKEN else None
@@ -212,11 +213,44 @@ def join_lobby(lid: str, uid: int = Depends(auth)):
         c.execute("INSERT OR IGNORE INTO seats VALUES(?,?,?)", (lid, uid, n))
         c.execute("UPDATE lobby_invites SET status='joined' WHERE lobby_id=? AND invitee=?", (lid,uid))
         n = c.execute("SELECT COUNT(*) n FROM seats WHERE lobby_id=?", (lid,)).fetchone()["n"]
-        if n >= 2:
+        if n >= l["max_players"]:
             c.execute("UPDATE lobbies SET status='playing' WHERE id=?", (lid,))
-            state = {"phase": "dealing", "message": "Игроки собраны. Игровой движок подключается на следующем этапе.", "players": n}
+            players = [r["tg_id"] for r in c.execute("SELECT tg_id FROM seats WHERE lobby_id=? ORDER BY seat", (lid,)).fetchall()]
+            state = new_game(dict(l), players)
             c.execute("INSERT OR REPLACE INTO games VALUES(?,?,?,?)", (secrets.token_urlsafe(8), lid, json.dumps(state), int(time.time())))
-    return {"ok": True, "players": n}
+    return {"ok": True, "players": n, "started": n >= l["max_players"]}
+
+
+@router.get("/api/game/{lid}/state")
+def game_state(lid: str, uid: int = Depends(auth)):
+    with db() as c:
+        row = c.execute("SELECT g.state,l.status FROM games g JOIN lobbies l ON l.id=g.lobby_id WHERE g.lobby_id=?", (lid,)).fetchone()
+        member = c.execute("SELECT 1 FROM seats WHERE lobby_id=? AND tg_id=?", (lid,uid)).fetchone()
+        if not member:
+            raise HTTPException(403, "Вы не участник этого стола")
+        if not row or row["status"] != "playing":
+            raise HTTPException(409, "Ожидаем игроков за столом")
+        state = json.loads(row["state"])
+    return public_state(state, uid)
+
+
+@router.post("/api/game/{lid}/action")
+def game_action(lid: str, data: dict, uid: int = Depends(auth)):
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row = c.execute("SELECT state FROM games WHERE lobby_id=?", (lid,)).fetchone()
+        member = c.execute("SELECT 1 FROM seats WHERE lobby_id=? AND tg_id=?", (lid,uid)).fetchone()
+        if not member:
+            raise HTTPException(403, "Вы не участник этого стола")
+        if not row:
+            raise HTTPException(409, "Партия ещё не началась")
+        state = json.loads(row["state"])
+        try:
+            apply_action(state, uid, data.get("action", ""), data.get("card"), data.get("target"))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        c.execute("UPDATE games SET state=?,updated_at=? WHERE lobby_id=?", (json.dumps(state, ensure_ascii=False), int(time.time()), lid))
+    return public_state(state, uid)
 
 
 @router.get("/api/lobbies/{lid}")
@@ -333,8 +367,8 @@ async def lobby_ws(ws: WebSocket, lid: str):
     await ws.accept()
     try:
         while True:
-            await ws.send_json({"type": "heartbeat", "lobby_id": lid, "server_time": int(time.time())})
-            await asyncio.sleep(15)
+            await ws.send_json({"type": "refresh", "lobby_id": lid, "server_time": int(time.time())})
+            await asyncio.sleep(1.5)
     except WebSocketDisconnect:
         pass
 
