@@ -1,0 +1,16 @@
+:root{--bg:#081713;--panel:#10251f;--panel2:#16332a;--line:#285346;--text:#e8f5ef;--muted:#91b4a6;--accent:#35c99a;--green:#73e0b8;--danger:#df837b}
+body{background:radial-gradient(100% 48% at 50% -10%,#1c5947 0%,#0c211b 48%,#07110e 100%) fixed;color:var(--text)}
+.brand .mark{border:0;background:linear-gradient(145deg,#1c6b53,#123b30);box-shadow:0 8px 22px #020b08,inset 0 1px #ffffff30}
+.play-hero{position:relative;isolation:isolate;overflow:hidden;min-height:205px;padding:23px 20px 19px;margin:0 0 25px;border:1px solid #28765d;border-radius:22px;background:linear-gradient(120deg,#123a2e,#0d2821 56%,#0b1e19);box-shadow:0 22px 48px -28px #000,inset 0 1px #ffffff16}
+.play-hero:after{content:"";position:absolute;z-index:-1;width:230px;height:230px;border:1px solid #42d5a533;border-radius:50%;right:-92px;top:-93px;box-shadow:0 0 0 18px #42d5a00a,0 0 0 38px #42d5a008}
+.hero-emblem{position:absolute;width:132px;height:132px;right:12px;top:31px;opacity:.95;filter:drop-shadow(0 15px 24px #020b08aa)}
+.play-hero .eyebrow{color:#8de5c4;letter-spacing:2px;font-weight:700;font-size:9px}
+.hero-title{font:800 25px Manrope;letter-spacing:-1.1px;max-width:240px;line-height:1.08;margin:18px 0 9px}
+.hero-note{font-size:11px;color:#a6c8ba;max-width:220px;line-height:1.5}
+.hero-stamp{display:flex;gap:7px;align-items:center;margin-top:23px;font:700 8px Manrope;letter-spacing:1.5px;color:#63d8ad}.hero-stamp span{color:#387b64}
+h1{color:#e9f7f0}.tile{background:linear-gradient(155deg,#143127,#0e211b);border-color:#244d3e}.tile svg{color:#53d8aa}
+.card,.lobby{background:linear-gradient(155deg,#153328,#0d211a);border-color:#285444;box-shadow:0 12px 32px #0003}
+.primary{background:linear-gradient(180deg,#55ddb0,#25b987);color:#062018;box-shadow:0 8px 22px -12px #35c99a}
+.secondary{background:#10271f;border-color:#285444}.nav{background:#091a14ed;border-color:#214b3b}.nav button.active{color:#58d9ac}
+.field{background:#0a1b15;border-color:#285444}.toast{background:#baf4df;color:#082017}
+@media(max-width:380px){.hero-title{font-size:22px}.hero-emblem{width:112px;height:112px;right:4px;top:42px}}
