@@ -38,6 +38,30 @@
     '.dm-pair{position:relative;width:clamp(47px,13vw,70px);height:clamp(70px,19vw,96px);flex:0 0 clamp(47px,13vw,70px);animation:dmDealIn .36s cubic-bezier(.2,.8,.2,1) both}',
     '.dm-card{position:relative;display:block;width:clamp(47px,13vw,70px);height:clamp(70px,19vw,96px);flex:0 0 auto;border:1px solid #e6edf5;border-radius:10px;background:linear-gradient(145deg,#fff 0%,#f5f6f9 58%,#dfe5ed 100%);color:#13243b;box-shadow:0 8px 18px #0009,0 0 0 1px #ffffff55;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden;transform-origin:50% 80%;will-change:transform;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,filter .22s}',
     '.dm-card:before{content:"";position:absolute;inset:4px;border:1px solid #cbd5e0;border-radius:6px;pointer-events:none}',
+    '.dm-card:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,#ffffffa8 0%,#ffffff20 18%,transparent 42%,transparent 72%,#8094ac22 100%);opacity:.72}',
+    '.dm-card-corner{font-size:15px;line-height:.95;text-shadow:0 1px #fff}',
+    '.dm-card-corner small{font-size:11px}',
+    '.dm-card-center{width:62%;height:64%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#e9eef566 0%,#e9eef500 72%);font-size:clamp(29px,8vw,44px);text-shadow:0 2px 1px #fff8}',
+    '.dm-card.back{background:linear-gradient(145deg,#176e68,#0c454d 52%,#092e3e);box-shadow:0 7px 14px #000a,0 0 13px #43d4d055,inset 0 0 0 3px #e5faff}',
+    '.dm-card.back:after{inset:8px;border:1px solid #b5e6df77;border-radius:5px;background:repeating-linear-gradient(45deg,#ffffff0b 0 3px,transparent 3px 7px)}',
+    '.dm-opponent{backdrop-filter:blur(10px);background:linear-gradient(155deg,#102c49f5,#061326fa);box-shadow:0 12px 26px #0008,0 0 22px #178edb30,inset 0 1px #ffffff18}',
+    '.dm-opponent:before{bottom:-27px;height:72px;filter:drop-shadow(0 5px 8px #0008)}',
+    '.dm-avatar{border:2px solid #75d9ff;background:radial-gradient(circle at 35% 25%,#275477,#07172b 72%);box-shadow:0 0 0 4px #0a2844,0 0 24px #1ebaff66,inset 0 1px #ffffff44}',
+    '.dm-mini-fan i{border-width:2px;background:linear-gradient(145deg,#1a786f,#0d4b50);box-shadow:0 6px 12px #0009,inset 0 0 0 2px #ffffff12}',
+    '.dm-table-frame{background:radial-gradient(ellipse at 50% 44%,#0b2b49 0%,#061a30 57%,#03101f 100%);box-shadow:0 0 0 1px #6bdcff30,0 0 34px #139de46b,inset 0 0 62px #020b18,0 20px 48px #0009}',
+    '.dm-table-frame:before{border-color:#8bdcff2c;box-shadow:inset 0 0 28px #1b91c522}',
+    '.dm-table-cards{background:radial-gradient(ellipse at center,#0d315022,transparent 70%)}',
+    '.dm-local-hand:before{height:64px;background:radial-gradient(ellipse,#168bd944,transparent 70%);filter:blur(20px)}',
+    '.dm-hand-cards .dm-card{box-shadow:0 12px 22px #000b,0 2px 0 #ffffffb8,inset 0 1px #fff}',
+    '.dm-hand-cards .dm-card.selected{z-index:30;box-shadow:0 0 0 2px #5bf0bc,0 0 30px #27dba499,0 22px 35px #000c;filter:brightness(1.09)}',
+    '.dm-card.drop-target{outline:2px solid #67edff;outline-offset:2px;box-shadow:0 0 0 5px #41cfff22,0 0 30px #25c9ff}',
+    '.dm-opponent-count{color:#b4cee5;text-shadow:0 1px 4px #000}',
+    '.dm-turn-glow{font-size:10px;letter-spacing:2.5px;color:#9ce7ff;text-shadow:0 0 8px #37bfff,0 0 18px #37bfff}',
+    '.dm-deck-stack{background:linear-gradient(145deg,#1b796e,#0b454c 58%,#082d3b);box-shadow:0 5px 0 #83b5c6,0 9px 0 #35566d,0 13px 20px #000b,0 0 20px #39c5ff55,inset 0 0 0 2px #f1fdff}',
+    '.dm-deck-stack:after{inset:8px;border:1px solid #c1f3e077;background:repeating-linear-gradient(45deg,#ffffff12 0 3px,transparent 3px 7px)}',
+    '.dm-result{backdrop-filter:blur(16px);background:linear-gradient(155deg,#08213bf5,#020d1cf8);border-color:#4aa8df;box-shadow:0 0 0 1px #51c9ff30,0 0 38px #159eea77,0 22px 55px #000d}',
+    '.dm-empty{color:#91b6d5;text-shadow:0 0 12px #2ca9e633}'
+
     '.dm-card.red{color:#c52243}',
     '.dm-card-corner{position:absolute;left:6px;top:5px;display:flex;flex-direction:column;align-items:center;font:800 13px/1 Georgia,serif;z-index:1}',
     '.dm-card-corner small{font:700 10px/1 Georgia,serif;margin-top:2px}',
@@ -219,8 +243,14 @@
   };
   const renderHand=s=>{
     $('dmLocalHand').classList.toggle('my-turn',s.turn===me(s)?.id);
-    $('dmHand').innerHTML=s.hand.map(c=>cardHTML(c,selected===c.id?'selected':'')).join('');
     const n=s.hand.length;
+    const spread=Math.min(8,5+n*.35);
+    $('dmHand').innerHTML=s.hand.map((card,index)=>{
+      const t=n<2?0:(index-(n-1)/2)/((n-1)/2);
+      const angle=t*spread;
+      const lift=Math.abs(t)*Math.min(10,4+n*.45);
+      return cardHTML(card,selected===card.id?'selected':'') .replace('data-card="'+safe(card.id)+'"','data-card="'+safe(card.id)+'" style="transform:rotate('+angle.toFixed(2)+'deg) translateY('+lift.toFixed(1)+'px);z-index:'+index+'"');
+    }).join('');
     $('dmHand').style.setProperty('--cards',n);
   };
   const renderResult=s=>{
