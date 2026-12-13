@@ -101,6 +101,22 @@ class DurakEngineTests(unittest.TestCase):
         self.assertEqual(game["turn"], 303)
         self.assertEqual(len(game["table"]), 2)
 
+    def test_next_round_skips_players_who_are_out(self):
+        game = state(
+            players=(101, 202, 303),
+            hands={
+                101: [card("♣", "6"), card("♦", "7")],
+                202: [card("♣", "7"), card("♥", "8")],
+                303: [],
+            },
+        )
+        apply_action(game, 101, "attack", "♣6")
+        apply_action(game, 202, "defend", "♣7", "♣6")
+        apply_action(game, 101, "pass")
+        self.assertEqual(game["attacker"], 1)
+        self.assertEqual(game["defender"], 0)
+        self.assertEqual(game["turn"], 202)
+
     def test_public_state_never_exposes_other_players_hands(self):
         game = new_game({"deck": 36, "rules": "throw_in"}, [11, 22])
         view = public_state(game, 11)
