@@ -159,6 +159,8 @@
     node.style.left=a.left+'px';node.style.top=a.top+'px';
     node.style.width=a.width+'px';node.style.height=a.height+'px';
     node.style.opacity='1';
+    node.style.transform='none';
+    node.style.transformOrigin='top left';
     cloneTo.appendChild(node);
     const dx=b.left-a.left,dy=b.top-a.top,sx=b.width/a.width,sy=b.height/a.height;
     requestAnimationFrame(()=>{
@@ -178,7 +180,7 @@
       const to=nextVisuals.get(id);
       if(!to)continue;
       if(oldZone==='hand'&&newZone==='table'&&from)animateFlight(from,to,false);
-      else if(oldZone==='table'&&newZone==='hand'&&from)animateFlight(from,to,false);
+      else if((oldZone==='table'||oldZone==='trump')&&newZone==='hand'&&from)animateFlight(from,to,false);
       else if(!oldZone&&newZone==='hand'){
         const cardSource=from||{node:to.node,rect:oldDeckRect||deckRect};
         animateFlight(cardSource,to,false);
@@ -240,6 +242,15 @@
     $('dmStateLine').textContent=s.status==='finished'?'Партия завершена':(s.message||'');
     renderResult(s);
     if(animate&&oldState)animateStateChange(oldState,s,oldVisuals,oldDeckRect);
+    else if(!oldState)animateInitialDeal(s);
+  }
+  function animateInitialDeal(s){
+    const visuals=captureVisuals();
+    const deckRect=$('dmDeck').getBoundingClientRect();
+    (s.hand||[]).forEach((card,index)=>{
+      const to=visuals.get(card.id);
+      if(to)animateFlight({node:to.node,rect:deckRect},to,false,index*42);
+    });
   }
   function renderWaiting(info){
     const lobby=info?.lobby||{};
@@ -326,7 +337,7 @@
     if(!el||!snapshot||snapshot.status!=='playing'||busy||snapshot.turn!==me(snapshot)?.id)return;
     const item=snapshot.hand.find(c=>c.id===el.dataset.card);
     if(!item)return;
-    drag={id:item.id,el,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,ghost:null};
+    drag={id:item.id,el,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originRect:el.getBoundingClientRect(),moved:false,ghost:null};
     el.classList.add('selected');
     try{el.setPointerCapture(e.pointerId)}catch(_){}
   });
@@ -347,8 +358,10 @@
       document.body.appendChild(drag.ghost);
     }
     if(drag.ghost){
-      const r=drag.ghost.getBoundingClientRect();
-      drag.ghost.style.transform='translate3d('+(e.clientX-r.width/2)+'px,'+(e.clientY-r.height*.72)+'px,0) rotate(-4deg) scale(1.08)';
+      const r=drag.originRect;
+      const dx=e.clientX-r.left-r.width/2;
+      const dy=e.clientY-r.top-r.height*.72;
+      drag.ghost.style.transform='translate3d('+dx+'px,'+dy+'px,0) rotate(-4deg) scale(1.08)';
     }
     const over=targetFromPoint(e.clientX,e.clientY);
     $('dmTable').classList.toggle('drop',!!over?.closest('#dmTableFrame'));
@@ -379,12 +392,6 @@
     const now=Date.now();
     if(now-lastTap<380){lastTap=0;sendAction({action:'pass'});}else lastTap=now;
   });
-  $('dmTable').addEventListener('click',e=>{
-    const attack=e.target.closest('.attack-card[data-card]');
-    if(!attack||!snapshot||!isDefender(snapshot))return;
-    selectedTarget=attack.dataset.card;
-  });
-  let selectedTarget=null;
   const closeGame=()=>{
     closed=true;
     if(timer)clearInterval(timer);
@@ -399,7 +406,7 @@
     if(!lobbyId)return typeof window.toast==='function'?window.toast('Сначала выберите стол'):null;
     sessionStorage.setItem('dm_current_lobby',lobbyId);
     closed=false;
-    snapshot=null;selected=null;selectedTarget=null;
+    snapshot=null;selected=null;
     root.classList.add('open');
     $('dmStateLine').textContent='Подключаемся к столу…';
     if(timer)clearInterval(timer);
