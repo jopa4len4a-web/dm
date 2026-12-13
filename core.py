@@ -129,7 +129,10 @@ def current_user(x_telegram_init_data: Optional[str], x_demo_user: Optional[str]
 
 
 def auth(x_telegram_init_data: Optional[str] = Header(None), x_demo_user: Optional[str] = Header(None)):
-    return current_user(x_telegram_init_data, x_demo_user)
+    uid = current_user(x_telegram_init_data, x_demo_user)
+    if get_setting("maintenance", "0") == "1" and not is_admin(uid):
+        raise HTTPException(503, "DurakMaster временно на техническом обслуживании")
+    return uid
 
 
 def is_admin(uid: int) -> bool:
