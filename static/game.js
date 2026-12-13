@@ -35,6 +35,43 @@
   @media(max-width:390px){.dm-wrap{padding-left:9px;padding-right:9px;gap:6px}.dm-seats{min-height:50px}.dm-seat{min-width:82px;padding:6px 8px}.dm-tablebox{border-radius:22px;padding:8px 5px}.dm-board{gap:4px}.dm-deckzone{width:45px;flex-basis:45px}.dm-backcard{width:40px;height:58px}.dm-trump{width:44px;flex-basis:44px}.dm-trump .dm-card{width:39px;height:56px}.dm-table{max-width:calc(100% - 96px);gap:2px;padding:3px}.dm-pair{width:51px;height:72px;flex-basis:51px}.dm-pair .dm-card{width:40px;height:58px;padding:4px}.dm-pair .dm-card.defense{left:10px;top:10px}.dm-actions{gap:5px}.dm-actions button{padding:7px 9px}}
   @media(max-height:660px){.dm-wrap{gap:5px;padding-top:5px}.dm-seats{min-height:44px}.dm-tablebox{min-height:0}.dm-hand{min-height:80px;padding-top:7px}.dm-hand .dm-card{height:62px}.dm-status{padding:5px 10px}}
   `;
+
+  /* Screenshot-matched end-of-game composition, adapted for free play. */
+  #dmGame{background:radial-gradient(ellipse at 50% 40%,#0b2542 0%,#06172b 58%,#020a15 100%)}
+  #dmGame:before{opacity:.12;background-size:300px 440px}
+  .dm-wrap{max-width:690px;padding:calc(12px + env(safe-area-inset-top)) 15px calc(14px + env(safe-area-inset-bottom));gap:7px}
+  .dm-top{height:48px;flex-basis:48px;grid-template-columns:48px 1fr 48px}
+  .dm-iconbtn{width:48px;height:48px;border-radius:19px;font-size:24px;background:linear-gradient(145deg,#08182b,#020b18);border-color:#183653}
+  .dm-brand{font-size:10px;letter-spacing:3px}.dm-phase{font-size:11px}
+  .dm-seats{min-height:clamp(145px,23vh,220px);align-items:flex-start;gap:0;position:relative;padding-top:10px}
+  .dm-seat{position:relative;min-width:100px;max-width:135px;height:114px;margin:20px -8px 0;padding:45px 8px 8px;border-radius:22px;background:linear-gradient(145deg,#0b1d32,#061326);border:1px solid #39739a;box-shadow:0 0 22px #28bfff30}
+  .dm-seat:before{content:"♛";position:absolute;top:-29px;left:50%;transform:translateX(-50%);font-size:38px;color:#f5c83b;text-shadow:0 0 12px #ffcf37}
+  .dm-seat:after{content:"";position:absolute;z-index:-1;left:-34px;right:-34px;bottom:-24px;height:75px;border-radius:50%;background:repeating-linear-gradient(135deg,#135d5b 0 7px,#0c454a 7px 14px);border:2px solid #9bdcff;transform:perspective(90px) rotateX(14deg);box-shadow:0 8px 18px #0008}
+  .dm-seat b{font-size:16px}.dm-seat small{font-size:11px}.dm-seat.active{border-color:#4ce2ff}
+  .dm-tablebox{flex:1 1 auto;min-height:260px;max-height:46vh;margin-top:0;border-radius:29px;border-color:#3284bd;background:linear-gradient(145deg,#061a30ee,#031020f5);box-shadow:0 0 0 1px #53c7ff22,0 0 26px #168bd755,inset 0 0 40px #020a18;padding:12px 9px}
+  .dm-tablebox:after{inset:6px;border-radius:23px;border-color:#53c7ff20}
+  .dm-board{gap:8px}
+  .dm-deckzone{width:50px;flex-basis:50px}.dm-backcard{width:49px;height:75px;border-radius:9px;background:repeating-linear-gradient(45deg,#17685f 0 6px,#104b4b 6px 12px);border:3px solid #d5efff}
+  .dm-table{border:0;background:transparent;max-width:calc(100% - 105px)}
+  .dm-status{font-size:13px;padding:11px 17px;border-radius:22px;background:#06172a;border-color:#1e5b84}
+  .dm-gesturebar{flex-basis:34px}.dm-gesture{font-size:9px;border-radius:16px}
+  .dm-handbar{display:none}
+  .dm-hand{min-height:clamp(120px,21vh,178px);padding:18px 4px 4px;overflow:visible;justify-content:center}
+  .dm-hand .dm-card{width:clamp(50px,14vw,76px);height:clamp(88px,22vw,124px);flex-basis:clamp(50px,14vw,76px);margin-left:clamp(-23px,-5vw,-12px);border-radius:12px;padding:7px 8px;font-size:20px;box-shadow:0 10px 25px #000a}
+  .dm-hand .dm-card small{font-size:12px}
+  .dm-hand .dm-card:nth-child(odd){transform:rotate(-7deg) translateY(8px)}
+  .dm-hand .dm-card:nth-child(even){transform:rotate(6deg) translateY(0)}
+  .dm-hint{font-size:10px;min-height:12px}
+  .dm-result{position:absolute;z-index:8;left:12%;right:12%;top:50%;transform:translateY(-50%);padding:22px 18px 18px;border:1px solid #3186c2;border-radius:28px;background:linear-gradient(155deg,#061a30f7,#020d1cf7);box-shadow:0 0 0 1px #51c9ff22,0 0 30px #159eea55,0 18px 45px #000b;text-align:center}
+  .dm-result h2{margin:0 0 12px;font-size:clamp(23px,5vw,34px);font-weight:900;color:#eff8ff}
+  .dm-result .dm-result-mark{width:108px;height:108px;margin:0 auto 13px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#ffe878 0%,#e8a91e 70%,#8d5c08 100%);border:5px solid #f8d75a;box-shadow:0 0 0 7px #f5ca3020,0 0 30px #eab52c88;color:#392400;font-size:44px;font-weight:900}
+  .dm-result p{margin:8px 0;color:#9db7d5;font-size:14px;line-height:1.45}
+  .dm-result .dm-free-note{margin-top:14px;padding-top:13px;border-top:1px solid #18324b;color:#f3ce55;font-weight:800}
+  .dm-result button{margin-top:14px;width:100%;height:58px;border:1px solid #e6f3ff;border-radius:18px;background:linear-gradient(180deg,#f5f9ff,#b8d8f4);color:#071a2e;font-size:19px;font-weight:900;box-shadow:0 8px 22px #0008}
+  .dm-result-banner{position:absolute;z-index:7;left:10%;right:10%;bottom:clamp(130px,23vh,190px);padding:12px 16px;border:1px solid #25638d;border-radius:28px;background:#06182beF;text-align:center;color:#e9f5ff;font-weight:800;font-size:13px;box-shadow:0 0 20px #159de633}
+  @media(max-width:390px){.dm-wrap{padding-left:9px;padding-right:9px;gap:5px}.dm-seats{min-height:clamp(128px,21vh,170px)}.dm-seat{min-width:86px;height:100px;padding-top:39px}.dm-tablebox{min-height:220px;border-radius:24px}.dm-result{left:8%;right:8%;padding:18px 14px}.dm-result .dm-result-mark{width:90px;height:90px;font-size:38px}.dm-hand{min-height:116px}.dm-hand .dm-card{height:clamp(80px,23vw,100px)}}
+  @media(max-height:700px){.dm-seats{min-height:120px}.dm-tablebox{min-height:180px}.dm-hand{min-height:105px}.dm-result{padding:14px}.dm-result .dm-result-mark{width:76px;height:76px;font-size:32px}}
+
   const style=document.createElement('style');style.textContent=css+"\n  .dm-actions{display:none!important}\n  .dm-gesturebar{position:relative;z-index:2;display:flex;gap:8px;flex:0 0 37px}\n  .dm-gesture{flex:1;border:1px dashed #75bfff55;border-radius:12px;display:grid;place-items:center;color:#9ec9ee;font:800 9px Manrope;letter-spacing:1.5px;background:linear-gradient(180deg,#0b2948aa,#071a30aa);user-select:none;-webkit-user-select:none;touch-action:pan-y}\n  .dm-gesture:active{background:#1c5d8b}\n  .dm-status{cursor:pointer;touch-action:manipulation}\n  .dm-status:active{border-color:#5cd7ff;box-shadow:0 0 20px #159ce8}\n  .dm-transfer-zone{border-color:#42c8ff88;color:#8ee0ff}\n";document.head.appendChild(style);
   const root=document.createElement('div');root.id='dmGame';
   root.innerHTML=`<div class="dm-wrap">
@@ -44,6 +81,14 @@
     <div class="dm-handbar"><span class="dm-label">ВАШИ КАРТЫ</span><span class="dm-count" id="dmHandCount">—</span></div>
     <div class="dm-hand" id="dmHand"></div>
     <div class="dm-hint" id="dmHint">Перетащите карту на стол, чтобы сделать ход.</div>
+    <div class="dm-result" id="dmResult" hidden>
+      <h2 id="dmResultTitle">Партия завершена</h2>
+      <div class="dm-result-mark" id="dmResultMark">★</div>
+      <p id="dmResultText">Раунд завершён.</p>
+      <p class="dm-free-note">Игра бесплатная · без ставок и комиссий</p>
+      <button type="button" id="dmResultBack">К столам</button>
+    </div>
+    <div class="dm-result-banner" id="dmResultBanner" hidden>Партия завершена</div>
     
   </div>`;
   document.body.appendChild(root);
@@ -58,6 +103,16 @@
   function render(s){
     snapshot=s;
     $('dmPhase').textContent=s.status==='finished'?'Партия завершена':(defender(s)?'Ваша защита':'Ваш ход');
+    const finished=s.status==='finished';
+    $('dmResult').hidden=!finished;
+    $('dmResultBanner').hidden=!finished;
+    if(finished){
+      const won=s.winner===me(s)?.id;
+      $('dmResultTitle').textContent=won?'Вы победили':'Партия завершена';
+      $('dmResultMark').textContent=won?'1':'★';
+      $('dmResultText').textContent=won?'Соперник остался последним. Отличная партия!':'Партия завершена. Можно вернуться к списку столов.';
+      $('dmResultBanner').textContent=won?'Соперник выбыл — вы победили':'Партия завершена';
+    }
     $('dmDeckCount').textContent=s.deck_count+' карт';
     $('dmDeck').textContent=s.deck_count?'КОЛОДА':'ПУСТО';
     $('dmOpponents').innerHTML=s.players.filter(p=>!p.is_you).map((p,i)=>'<div class="dm-seat '+(s.turn===p.id?'active':'')+'"><b>Соперник '+(i+1)+'</b><small>'+p.cards+' карт'+(s.passed.includes(p.id)?' · пас':'')+'</small></div>').join('');
@@ -127,6 +182,7 @@
   $('dmPassZone').addEventListener('pointerup',()=>{if(!snapshot||snapshot.status!=='playing'||!snapshot.table.length)return;if(defender(snapshot)){action({action:'finish'})}else action({action:'pass'})});
   $('dmStatus').addEventListener('click',()=>{if(snapshot&&defender(snapshot)&&snapshot.table.length&&snapshot.table.every(x=>x.defense))action({action:'finish'})});
   $('dmBack').onclick=()=>{root.classList.remove('open');if(timer)clearInterval(timer);timer=null};
+  $('dmResultBack').onclick=()=>{root.classList.remove('open');if(timer)clearInterval(timer);timer=null;};
   window.openGame=async id=>{
     lobbyId=id||window.dmCurrentLobbyId||sessionStorage.getItem('dm_current_lobby');
     if(!lobbyId)return toast('Сначала создайте или выберите стол');
