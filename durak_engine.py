@@ -134,6 +134,23 @@ def apply_action(state, uid, action, card=None, target=None):
             else:
                 state["phase"] = "attack"
                 state["turn"] = None
+    elif action == "transfer":
+        if uid != defender or state["rules"] != "transfer":
+            raise ValueError("Перевод недоступен")
+        if any(x["defense"] for x in state["table"]):
+            raise ValueError("Перевод возможен только до первого отбоя")
+        if not card or card not in [c["id"] for c in hand]:
+            raise ValueError("Выберите карту для перевода")
+        selected = next(c for c in hand if c["id"] == card)
+        if selected["rank"] != state["table"][0]["attack"]["rank"]:
+            raise ValueError("Для перевода нужна карта того же достоинства")
+        hand.remove(selected)
+        state["table"].append({"attack": selected, "defense": None, "by": uid})
+        state["attacker"] = state["defender"]
+        state["defender"] = (state["defender"] + 1) % len(state["players"])
+        state["passed"] = []
+        state["turn"] = state["players"][state["defender"]]
+        state["message"] = "Перевод на следующего игрока"
     elif action == "take":
         if uid != defender:
             raise ValueError("Только защищающийся может взять карты")
@@ -164,7 +181,7 @@ def public_state(state, uid):
     for pid in state["players"]:
         players.append({"id": pid, "cards": len(state["hands"][str(pid)]), "is_you": pid == uid})
     return {
-        "status": state["status"], "players": players, "hand": state["hands"][str(uid)],
+        "status": state["status"], "rules": state["rules"], "players": players, "hand": state["hands"][str(uid)],
         "table": state["table"], "deck_count": len(state["deck"]),
         "trump": state["trump"], "trump_suit": state["trump_suit"],
         "attacker": state["players"][state["attacker"]],
