@@ -217,7 +217,8 @@ def join_lobby(lid: str, uid: int = Depends(auth)):
             c.execute("UPDATE lobbies SET status='playing' WHERE id=?", (lid,))
             players = [r["tg_id"] for r in c.execute("SELECT tg_id FROM seats WHERE lobby_id=? ORDER BY seat", (lid,)).fetchall()]
             state = new_game(dict(l), players)
-            c.execute("INSERT OR REPLACE INTO games VALUES(?,?,?,?)", (secrets.token_urlsafe(8), lid, json.dumps(state), int(time.time())))
+            c.execute("DELETE FROM games WHERE lobby_id=?", (lid,))
+            c.execute("INSERT INTO games VALUES(?,?,?,?)", (secrets.token_urlsafe(8), lid, json.dumps(state, ensure_ascii=False), int(time.time())))
     return {"ok": True, "players": n, "started": n >= l["max_players"]}
 
 
