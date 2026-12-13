@@ -7,7 +7,7 @@ from aiogram.types import Message, WebAppInfo, InlineKeyboardMarkup, InlineKeybo
 from aiogram.filters import CommandStart
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from core import APP_NAME, BOT_TOKEN, WEBAPP_URL, ALLOW_DEMO, db, ensure_user, get_setting, set_setting, credit, auth, is_admin, require_admin
+from core import APP_NAME, BOT_TOKEN, WEBAPP_URL, ALLOW_DEMO, db, ensure_user, get_setting, set_setting, credit, auth, is_admin, require_admin, notify
 
 router = APIRouter()
 BOT = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)) if BOT_TOKEN else None
@@ -72,6 +72,103 @@ def set_lang(data: dict, uid: int = Depends(auth)):
     return {"ok": True}
 
 
+# ── друзья ──
+class FriendRequestIn(BaseModel):
+    username: str
+
+
+@router.get("/friends")
+def friends(uid: int = Depends(auth)):
+    with db() as c:
+        accepted = c.execute("""SELECT u.tg_id,u.username,u.first_name,f.created_at
+            FROM friendships f JOIN users u ON u.tg_id=CASE WHEN f.user_low=? THEN f.user_high ELSE f.user_low END
+            WHERE f.user_low=? OR f.user_high=? ORDER BY lower(COALESCE(u.first_name,u.username,''))""",
+            (uid, uid, uid)).fetchall()
+        incoming = c.execute("""SELECT r.sender AS tg_id,u.username,u.first_name,r.created_at
+            FROM friend_requests r JOIN users u ON u.tg_id=r.sender
+            WHERE r.receiver=? AND r.status='pending' ORDER BY r.created_at DESC""", (uid,)).fetchall()
+        outgoing = c.execute("""SELECT r.receiver AS tg_id,u.username,u.first_name,r.created_at
+            FROM friend_requests r JOIN users u ON u.tg_id=r.receiver
+            WHERE r.sender=? AND r.status='pending' ORDER BY r.created_at DESC""", (uid,)).fetchall()
+    return {"friends":[dict(x) for x in accepted],
+            "incoming":[dict(x) for x in incoming],
+            "outgoing":[dict(x) for x in outgoing]}
+
+
+@router.post("/friends/request")
+async def add_friend(data: FriendRequestIn, uid: int = Depends(auth)):
+    username = data.username.strip().lstrip("@")[:64]
+    if not username or not username.replace("_","").isalnum():
+        raise HTTPException(400, "Укажите корректный Telegram username")
+    with db() as c:
+        target = c.execute("SELECT tg_id,username FROM users WHERE lower(username)=lower(?)", (username,)).fetchone()
+        if not target:
+            raise HTTPException(404, "Игрок не найден. Он должен хотя бы один раз открыть игру.")
+        fid = int(target["tg_id"])
+        if fid == uid:
+            raise HTTPException(400, "Нельзя добавить самого себя")
+        low, high = sorted((uid, fid))
+        if c.execute("SELECT 1 FROM friendships WHERE user_low=? AND user_high=?", (low,high)).fetchone():
+            raise HTTPException(409, "Этот игрок уже у вас в друзьях")
+        reverse = c.execute("SELECT id FROM friend_requests WHERE sender=? AND receiver=? AND status='pending'", (fid,uid)).fetchone()
+        if reverse:
+            raise HTTPException(409, "Этот игрок уже отправил вам заявку — примите её во вкладке входящих")
+        existing = c.execute("SELECT id FROM friend_requests WHERE sender=? AND receiver=? AND status='pending'", (uid,fid)).fetchone()
+        if existing:
+            raise HTTPException(409, "Заявка уже отправлена")
+        c.execute("INSERT INTO friend_requests(sender,receiver,status,created_at) VALUES(?,?,'pending',?)", (uid,fid,int(time.time())))
+    await notify(fid, "Вам отправили заявку в друзья в DurakMaster. Откройте игру, чтобы принять её.")
+    return {"ok":True}
+
+
+@router.post("/friends/{friend_id}/accept")
+def accept_friend(friend_id: int, uid: int = Depends(auth)):
+    low, high = sorted((uid, friend_id))
+    with db() as c:
+        req = c.execute("SELECT id FROM friend_requests WHERE sender=? AND receiver=? AND status='pending'", (friend_id,uid)).fetchone()
+        if not req:
+            raise HTTPException(404, "Заявка не найдена")
+        c.execute("INSERT OR IGNORE INTO friendships(user_low,user_high,created_at) VALUES(?,?,?)", (low,high,int(time.time())))
+        c.execute("UPDATE friend_requests SET status='accepted' WHERE id=?", (req["id"],))
+        c.execute("UPDATE friend_requests SET status='accepted' WHERE sender=? AND receiver=? AND status='pending'", (uid,friend_id))
+    return {"ok":True}
+
+
+@router.delete("/friends/{friend_id}")
+def remove_friend(friend_id: int, uid: int = Depends(auth)):
+    low, high = sorted((uid,friend_id))
+    with db() as c:
+        c.execute("DELETE FROM friendships WHERE user_low=? AND user_high=?", (low,high))
+        c.execute("DELETE FROM friend_requests WHERE (sender=? AND receiver=?) OR (sender=? AND receiver=?)", (uid,friend_id,friend_id,uid))
+    return {"ok":True}
+
+
+@router.post("/lobbies/{lid}/invite/{friend_id}")
+async def invite_friend(lid: str, friend_id: int, uid: int = Depends(auth)):
+    with db() as c:
+        lobby = c.execute("SELECT * FROM lobbies WHERE id=?", (lid,)).fetchone()
+        if not lobby or lobby["status"] not in ("waiting","playing"):
+            raise HTTPException(404, "Стол недоступен")
+        if not c.execute("SELECT 1 FROM seats WHERE lobby_id=? AND tg_id=?", (lid,uid)).fetchone():
+            raise HTTPException(403, "Сначала войдите за этот стол")
+        low, high = sorted((uid,friend_id))
+        if not c.execute("SELECT 1 FROM friendships WHERE user_low=? AND user_high=?", (low,high)).fetchone():
+            raise HTTPException(403, "Приглашать можно только друзей")
+        if c.execute("SELECT 1 FROM seats WHERE lobby_id=? AND tg_id=?", (lid,friend_id)).fetchone():
+            raise HTTPException(409, "Друг уже за этим столом")
+        count = c.execute("SELECT COUNT(*) n FROM seats WHERE lobby_id=?", (lid,)).fetchone()["n"]
+        if count >= lobby["max_players"]:
+            raise HTTPException(409, "За столом нет свободных мест")
+        c.execute("""INSERT INTO lobby_invites(lobby_id,inviter,invitee,status,created_at)
+                     VALUES(?,?,?,'pending',?) ON CONFLICT(lobby_id,invitee)
+                     DO UPDATE SET inviter=excluded.inviter,status='pending',created_at=excluded.created_at""",
+                  (lid,uid,friend_id,int(time.time())))
+        friend = c.execute("SELECT username,first_name FROM users WHERE tg_id=?", (friend_id,)).fetchone()
+    link = f"{WEBAPP_URL}?lobby={lid}"
+    await notify(friend_id, f"Вас пригласили за стол «{lobby['title']}» в DurakMaster. Откройте игру: {link}")
+    return {"ok":True,"invitee":friend_id}
+
+
 # ── лобби ──
 @router.get("/api/lobbies")
 def lobbies(uid: int = Depends(auth)):
@@ -104,10 +201,16 @@ def join_lobby(lid: str, uid: int = Depends(auth)):
         l = c.execute("SELECT * FROM lobbies WHERE id=?", (lid,)).fetchone()
         if not l or l["status"] != "waiting":
             raise HTTPException(404, "Lobby unavailable")
+        already = c.execute("SELECT 1 FROM seats WHERE lobby_id=? AND tg_id=?", (lid,uid)).fetchone()
+        if l["private"] and uid != l["owner"] and not already:
+            invite = c.execute("SELECT 1 FROM lobby_invites WHERE lobby_id=? AND invitee=? AND status='pending'", (lid,uid)).fetchone()
+            if not invite:
+                raise HTTPException(403, "Это приватный стол. Попросите друга прислать приглашение.")
         n = c.execute("SELECT COUNT(*) n FROM seats WHERE lobby_id=?", (lid,)).fetchone()["n"]
         if n >= l["max_players"]:
             raise HTTPException(409, "Table is full")
         c.execute("INSERT OR IGNORE INTO seats VALUES(?,?,?)", (lid, uid, n))
+        c.execute("UPDATE lobby_invites SET status='joined' WHERE lobby_id=? AND invitee=?", (lid,uid))
         n = c.execute("SELECT COUNT(*) n FROM seats WHERE lobby_id=?", (lid,)).fetchone()["n"]
         if n >= 2:
             c.execute("UPDATE lobbies SET status='playing' WHERE id=?", (lid,))
