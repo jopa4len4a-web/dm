@@ -279,7 +279,11 @@ def admin_overview(uid: int = Depends(auth)):
     with db() as c:
         users = c.execute("SELECT COUNT(*) n FROM users").fetchone()["n"]
         waiting = c.execute("SELECT COUNT(*) n FROM lobbies WHERE status='waiting'").fetchone()["n"]
-    return {"users": users, "waiting_lobbies": waiting}
+        playing = c.execute("SELECT COUNT(*) n FROM lobbies WHERE status='playing'").fetchone()["n"]
+        finished = c.execute("SELECT COUNT(*) n FROM lobbies WHERE status='finished'").fetchone()["n"]
+        games = c.execute("SELECT COUNT(*) n FROM games").fetchone()["n"]
+    return {"users": users, "waiting_lobbies": waiting, "playing_lobbies": playing,
+            "finished_lobbies": finished, "games": games}
 
 
 @router.get("/api/admin/settings")
@@ -302,6 +306,17 @@ def admin_users(q: str = "", uid: int = Depends(auth)):
     require_admin(uid)
     with db() as c:
         rows = c.execute("SELECT tg_id,username,first_name,created_at FROM users WHERE CAST(tg_id AS TEXT) LIKE ? OR username LIKE ? ORDER BY created_at DESC LIMIT 100", (f"%{q}%", f"%{q}%")).fetchall()
+    return [dict(r) for r in rows]
+
+
+@router.get("/api/admin/lobbies")
+def admin_lobbies(uid: int = Depends(auth)):
+    require_admin(uid)
+    with db() as c:
+        rows = c.execute("""SELECT l.id,l.title,l.rules,l.deck,l.max_players,l.private,l.status,l.created_at,
+            COUNT(s.tg_id) AS players FROM lobbies l
+            LEFT JOIN seats s ON s.lobby_id=l.id
+            GROUP BY l.id ORDER BY l.created_at DESC LIMIT 100""").fetchall()
     return [dict(r) for r in rows]
 
 
