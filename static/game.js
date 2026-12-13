@@ -135,10 +135,9 @@
     const lobby=info?.lobby||{};
     const seated=info?.players||[];
     const max=Math.max(2,Number(lobby.max_players)||2);
-    const others=seated.filter(p=>String(p.tg_id)!==String(window.dmCurrentUserId||''));
-    const slots=Math.max(1,max-1);
+    const slots=Math.max(1,max);
     $('dmOpponents').innerHTML=Array.from({length:slots},(_,i)=>{
-      const p=others[i];
+      const p=seated[i];
       const name=p?(p.first_name||p.username||'Игрок'):'Ожидаем игрока';
       const count=p?'<small>Подключён</small>':'<small>Место свободно</small>';
       return '<div class="dm-seat '+(p?'active':'waiting')+'"><b>'+String(name).replace(/[&<>"]/g,'')+'</b>'+count+'<div class="dm-wait-cards"><i></i><i></i><i></i><i></i><i></i></div></div>';
@@ -146,7 +145,7 @@
     $('dmTable').innerHTML='';
     $('dmHand').innerHTML='';
     $('dmTrump').innerHTML='';
-    $('dmStatus').textContent='Ожидаем начала партии · '+seated.length+'/'+max;
+    $('dmStatus').textContent='Ожидаем игроков · '+seated.length+'/'+max;
     $('dmDeck').textContent='КОЛОДА';
     $('dmDeckCount').textContent='';
     $('dmResult').hidden=true;
