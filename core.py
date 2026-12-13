@@ -61,7 +61,19 @@ def init_db():
           status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL,
           PRIMARY KEY(lobby_id,invitee)
         );
+        CREATE TABLE IF NOT EXISTS admin_audit(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id INTEGER NOT NULL,
+          action TEXT NOT NULL, target TEXT NOT NULL, details TEXT DEFAULT '',
+          created_at INTEGER NOT NULL
+        );
         """)
+        user_columns = {row["name"] for row in c.execute("PRAGMA table_info(users)").fetchall()}
+        if "is_banned" not in user_columns:
+            c.execute("ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0")
+        if "ban_reason" not in user_columns:
+            c.execute("ALTER TABLE users ADD COLUMN ban_reason TEXT DEFAULT ''")
+        if "banned_at" not in user_columns:
+            c.execute("ALTER TABLE users ADD COLUMN banned_at INTEGER")
         defaults = {
             "maintenance": "0", "max_players_default": "2", "welcome_text": "Добро пожаловать в DurakMaster",
         }
@@ -116,16 +128,23 @@ def ensure_user(tg_id, username="", first_name="", lang="ru", referrer=None):
 
 
 def current_user(x_telegram_init_data: Optional[str], x_demo_user: Optional[str]):
+    uid = None
     if x_telegram_init_data:
         u = verify_init_data(x_telegram_init_data)
         if u:
-            ensure_user(int(u["id"]), u.get("username", ""), u.get("first_name", ""), u.get("language_code", "ru"))
-            return int(u["id"])
-    if ALLOW_DEMO and x_demo_user and x_demo_user.isdigit():
+            uid = int(u["id"])
+            ensure_user(uid, u.get("username", ""), u.get("first_name", ""), u.get("language_code", "ru"))
+    if uid is None and ALLOW_DEMO and x_demo_user and x_demo_user.isdigit():
         uid = int(x_demo_user)
         ensure_user(uid, "demo_user", "Demo", "ru")
-        return uid
-    raise HTTPException(401, "Telegram authorization required")
+    if uid is None:
+        raise HTTPException(401, "Telegram authorization required")
+    with db() as c:
+        account = c.execute("SELECT is_banned,ban_reason FROM users WHERE tg_id=?", (uid,)).fetchone()
+    if account and account["is_banned"]:
+        reason = (account["ban_reason"] or "").strip()
+        raise HTTPException(403, "Аккаунт ограничен" + (": " + reason if reason else ""))
+    return uid
 
 
 def auth(x_telegram_init_data: Optional[str] = Header(None), x_demo_user: Optional[str] = Header(None)):
