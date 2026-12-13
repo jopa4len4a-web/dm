@@ -288,6 +288,12 @@ def queue_join(uid: int = Depends(auth)):
 SETTING_KEYS = ("maintenance", "welcome_text")
 
 
+def audit_admin(uid: int, action: str, target: str, details: str = ""):
+    with db() as c:
+        c.execute("INSERT INTO admin_audit(admin_id,action,target,details,created_at) VALUES(?,?,?,?,?)",
+                  (uid, action, str(target), details[:500], int(time.time())))
+
+
 @router.get("/api/admin/overview")
 def admin_overview(uid: int = Depends(auth)):
     require_admin(uid)
@@ -320,7 +326,46 @@ def admin_setting(data: SettingUpdate, uid: int = Depends(auth)):
 def admin_users(q: str = "", uid: int = Depends(auth)):
     require_admin(uid)
     with db() as c:
-        rows = c.execute("SELECT tg_id,username,first_name,created_at FROM users WHERE CAST(tg_id AS TEXT) LIKE ? OR username LIKE ? ORDER BY created_at DESC LIMIT 100", (f"%{q}%", f"%{q}%")).fetchall()
+        rows = c.execute("""SELECT tg_id,username,first_name,created_at,is_banned,ban_reason,banned_at
+            FROM users WHERE CAST(tg_id AS TEXT) LIKE ? OR username LIKE ?
+            ORDER BY created_at DESC LIMIT 100""", (f"%{q}%", f"%{q}%")).fetchall()
+    return [dict(r) for r in rows]
+
+
+@router.post("/api/admin/users/{target_id}/ban")
+def admin_ban_user(target_id: int, data: dict, uid: int = Depends(auth)):
+    require_admin(uid)
+    if target_id == uid or is_admin(target_id):
+        raise HTTPException(400, "Нельзя заблокировать администратора")
+    reason = str(data.get("reason", "")).strip()[:250]
+    with db() as c:
+        target = c.execute("SELECT tg_id FROM users WHERE tg_id=?", (target_id,)).fetchone()
+        if not target:
+            raise HTTPException(404, "Игрок не найден")
+        c.execute("UPDATE users SET is_banned=1,ban_reason=?,banned_at=? WHERE tg_id=?",
+                  (reason, int(time.time()), target_id))
+    audit_admin(uid, "user_ban", target_id, reason)
+    return {"ok": True, "banned": True}
+
+
+@router.post("/api/admin/users/{target_id}/unban")
+def admin_unban_user(target_id: int, uid: int = Depends(auth)):
+    require_admin(uid)
+    with db() as c:
+        target = c.execute("SELECT tg_id FROM users WHERE tg_id=?", (target_id,)).fetchone()
+        if not target:
+            raise HTTPException(404, "Игрок не найден")
+        c.execute("UPDATE users SET is_banned=0,ban_reason='',banned_at=NULL WHERE tg_id=?", (target_id,))
+    audit_admin(uid, "user_unban", target_id)
+    return {"ok": True, "banned": False}
+
+
+@router.get("/api/admin/audit")
+def admin_audit(uid: int = Depends(auth)):
+    require_admin(uid)
+    with db() as c:
+        rows = c.execute("""SELECT admin_id,action,target,details,created_at
+            FROM admin_audit ORDER BY id DESC LIMIT 100""").fetchall()
     return [dict(r) for r in rows]
 
 
@@ -333,6 +378,20 @@ def admin_lobbies(uid: int = Depends(auth)):
             LEFT JOIN seats s ON s.lobby_id=l.id
             GROUP BY l.id ORDER BY l.created_at DESC LIMIT 100""").fetchall()
     return [dict(r) for r in rows]
+
+
+@router.post("/api/admin/lobbies/{lid}/close")
+def admin_close_lobby(lid: str, uid: int = Depends(auth)):
+    require_admin(uid)
+    with db() as c:
+        lobby = c.execute("SELECT status FROM lobbies WHERE id=?", (lid,)).fetchone()
+        if not lobby:
+            raise HTTPException(404, "Стол не найден")
+        if lobby["status"] != "waiting":
+            raise HTTPException(409, "Можно закрыть только ожидающий стол")
+        c.execute("UPDATE lobbies SET status='cancelled' WHERE id=?", (lid,))
+    audit_admin(uid, "lobby_close", lid)
+    return {"ok": True}
 
 
 @router.websocket("/ws/lobby/{lid}")
