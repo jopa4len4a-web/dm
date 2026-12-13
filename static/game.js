@@ -87,6 +87,11 @@
     if(zone?.closest('#dmTable')){action({action:'attack',card:id});return}
     toast('Перетащите карту на стол');
   }
+  $('dmTable').addEventListener('click',e=>{
+    const el=e.target.closest('.dm-card[data-card]');if(!el||!snapshot)return;
+    const pair=snapshot.table.find(x=>x.attack.id===el.dataset.card);
+    if(pair&&!pair.defense){target=pair.attack.id;render(snapshot)}
+  });
   $('dmHand').addEventListener('click',e=>{const el=e.target.closest('.dm-card[data-card]');if(!el||Date.now()<lastDragAt)return;selected=selected===el.dataset.card?null:el.dataset.card;render(snapshot)});
   $('dmHand').addEventListener('pointerdown',e=>{
     const el=e.target.closest('.dm-card[data-card]');if(!el||!snapshot||busy)return;
