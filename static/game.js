@@ -35,16 +35,16 @@
   @media(max-width:390px){.dm-wrap{padding-left:9px;padding-right:9px;gap:6px}.dm-seats{min-height:50px}.dm-seat{min-width:82px;padding:6px 8px}.dm-tablebox{border-radius:22px;padding:8px 5px}.dm-board{gap:4px}.dm-deckzone{width:45px;flex-basis:45px}.dm-backcard{width:40px;height:58px}.dm-trump{width:44px;flex-basis:44px}.dm-trump .dm-card{width:39px;height:56px}.dm-table{max-width:calc(100% - 96px);gap:2px;padding:3px}.dm-pair{width:51px;height:72px;flex-basis:51px}.dm-pair .dm-card{width:40px;height:58px;padding:4px}.dm-pair .dm-card.defense{left:10px;top:10px}.dm-actions{gap:5px}.dm-actions button{padding:7px 9px}}
   @media(max-height:660px){.dm-wrap{gap:5px;padding-top:5px}.dm-seats{min-height:44px}.dm-tablebox{min-height:0}.dm-hand{min-height:80px;padding-top:7px}.dm-hand .dm-card{height:62px}.dm-status{padding:5px 10px}}
   `;
-  const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
+  const style=document.createElement('style');style.textContent=css+"\n  .dm-actions{display:none!important}\n  .dm-gesturebar{position:relative;z-index:2;display:flex;gap:8px;flex:0 0 37px}\n  .dm-gesture{flex:1;border:1px dashed #75bfff55;border-radius:12px;display:grid;place-items:center;color:#9ec9ee;font:800 9px Manrope;letter-spacing:1.5px;background:linear-gradient(180deg,#0b2948aa,#071a30aa);user-select:none;-webkit-user-select:none;touch-action:pan-y}\n  .dm-gesture:active{background:#1c5d8b}\n  .dm-status{cursor:pointer;touch-action:manipulation}\n  .dm-status:active{border-color:#5cd7ff;box-shadow:0 0 20px #159ce8}\n  .dm-transfer-zone{border-color:#42c8ff88;color:#8ee0ff}\n";document.head.appendChild(style);
   const root=document.createElement('div');root.id='dmGame';
   root.innerHTML=`<div class="dm-wrap">
     <header class="dm-top"><button class="dm-iconbtn" id="dmBack" aria-label="Назад">←</button><div><div class="dm-brand">DURAKMASTER</div><div class="dm-phase" id="dmPhase">Подключение к столу</div></div><button class="dm-iconbtn" id="dmChat" aria-label="Информация">•••</button></header>
     <div class="dm-seats" id="dmOpponents"></div>
-    <section class="dm-tablebox"><div class="dm-board"><div class="dm-deckzone" id="dmDeckZone"><div class="dm-backcard" id="dmDeck">КОЛОДА</div><span class="dm-count" id="dmDeckCount">—</span></div><div class="dm-trump" id="dmTrump"></div><div class="dm-table" id="dmTable" aria-label="Игровой стол"></div></div><div class="dm-status" id="dmStatus">Подключаемся…</div></section>
+    <section class="dm-tablebox"><div class="dm-board"><div class="dm-deckzone" id="dmDeckZone"><div class="dm-backcard" id="dmDeck">КОЛОДА</div><span class="dm-count" id="dmDeckCount">—</span></div><div class="dm-trump" id="dmTrump"></div><div class="dm-table" id="dmTable" aria-label="Игровой стол"></div></div><div class="dm-status" id="dmStatus" role="button" aria-label="Завершить ход">Подключаемся…</div><div class="dm-gesturebar"><div class="dm-gesture dm-transfer-zone" id="dmTransferZone">ПЕРЕВОД</div><div class="dm-gesture dm-pass-zone" id="dmPassZone">ПАС / ЗАВЕРШИТЬ</div></div></section>
     <div class="dm-handbar"><span class="dm-label">ВАШИ КАРТЫ</span><span class="dm-count" id="dmHandCount">—</span></div>
     <div class="dm-hand" id="dmHand"></div>
     <div class="dm-hint" id="dmHint">Перетащите карту на стол, чтобы сделать ход.</div>
-    <div class="dm-actions"><button id="dmTake">Взять карты</button><button id="dmPass">Пас</button><button id="dmTransfer">Перевод</button><button class="primary" id="dmPlay">Сыграть</button></div>
+    
   </div>`;
   document.body.appendChild(root);
   const resume=document.createElement('button');resume.id='dmResumeGame';resume.className='secondary';resume.textContent='Вернуться к текущей партии';resume.style.cssText='display:none;margin:0 0 14px;width:100%';resume.onclick=()=>window.openGame(sessionStorage.getItem('dm_current_lobby'));
@@ -66,13 +66,14 @@
     $('dmHand').innerHTML=s.hand.map(c=>card(c).replace('dm-card','dm-card '+(selected===c.id?'selected':''))).join('');
     $('dmHandCount').textContent=s.hand.length+' карт';
     $('dmStatus').textContent=s.status==='finished'?(s.winner===me(s)?.id?'Вы выиграли':s.loser===me(s)?.id?'Партия завершена — вы проиграли':'Партия завершена'):(s.message||'Ваш ход');
-    const d=defender(s),playing=s.status==='playing';
-    $('dmTake').disabled=!playing||!d||!s.table.some(x=>!x.defense);
-    $('dmPass').disabled=!playing||d||!s.table.length;
-    $('dmTransfer').disabled=!playing||!d||s.rules!=='transfer'||!selected||!s.table.length||s.table.some(x=>x.defense);
-    $('dmPlay').disabled=!playing||!selected;
-    $('dmPlay').textContent=d?'Отбить':'Подкинуть';
-    $('dmHint').textContent=d?'Отбой: перетащите карту на карту атаки. Взять: перетащите её на колоду.':'Атака: перетащите карту на стол. Пас — завершить подкидывание.';
+    const playing=s.status==='playing';
+    $('dmTransferZone').style.display=playing&&defender(s)&&s.rules==='transfer'?'grid':'none';
+    $('dmPassZone').textContent=defender(s)?'ЗАВЕРШИТЬ РАУНД':'ПАС';
+    $('dmPassZone').style.opacity=playing&&s.table.length?'1':'.25';
+    $('dmPassZone').style.pointerEvents=playing&&s.table.length?'auto':'none';
+    $('dmTransferZone').style.opacity=playing&&defender(s)&&s.table.length?'1':'.25';
+    $('dmHint').textContent=defender(s)?'Перетащите карту на карту атаки. На колоду — взять. Нижняя зона — завершить раунд.':'Перетащите карту на стол. Нижняя зона — пас.';
+
   }
   async function refresh(){if(!lobbyId||busy||drag)return;try{render(await api('/game/'+encodeURIComponent(lobbyId)+'/state'))}catch(e){$('dmStatus').textContent=e.message}}
   async function action(data){if(busy)return;busy=true;try{render(await api('/game/'+encodeURIComponent(lobbyId)+'/action','POST',data));selected=null;target=null;render(snapshot)}catch(e){toast(e.message)}finally{busy=false}}
@@ -119,11 +120,10 @@
     playCard(d.id,over);
   });
   root.addEventListener('pointercancel',clearDrag);
-  $('dmPlay').onclick=()=>{if(!selected)return;const d=defender(snapshot);if(d){if(!target)return toast('Выберите карту атаки на столе');action({action:'defend',card:selected,target})}else action({action:'attack',card:selected})};
-  $('dmTake').onclick=()=>action({action:'take'});
-  $('dmPass').onclick=()=>action({action:'pass'});
-  $('dmTransfer').onclick=()=>{if(selected)action({action:'transfer',card:selected})};
-  $('dmChat').onclick=()=>toast('Подкидной и переводной режимы · бесплатная игра');
+
+  $('dmTransferZone').addEventListener('pointerup',()=>{if(selected&&defender(snapshot))action({action:'transfer',card:selected})});
+  $('dmPassZone').addEventListener('pointerup',()=>{if(!snapshot||snapshot.status!=='playing'||!snapshot.table.length)return;if(defender(snapshot)){action({action:'finish'})}else action({action:'pass'})});
+  $('dmStatus').addEventListener('click',()=>{if(snapshot&&defender(snapshot)&&snapshot.table.length&&snapshot.table.every(x=>x.defense))action({action:'finish'})});
   $('dmBack').onclick=()=>{root.classList.remove('open');if(timer)clearInterval(timer);timer=null};
   window.openGame=async id=>{
     lobbyId=id||window.dmCurrentLobbyId||sessionStorage.getItem('dm_current_lobby');
