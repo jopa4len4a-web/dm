@@ -38,3 +38,25 @@ npm test
 ```
 
 The tests cover dealing, card uniqueness, beating, throw-in turn order, pass resolution, taking, and transfer restrictions.
+
+## Free-play progression and cosmetics
+
+`progression.js` is a separate, non-monetary progression module:
+
+- Match completion grants 20 XP; a win adds 5 XP. Duplicate match events are ignored.
+- Player tiers are earned from XP milestones; they are labels only.
+- Card backs, profile frames and emotes unlock through play.
+- Cosmetic equipment never changes card information, turn order, legal actions or match outcomes.
+- There are no purchases, transferable credits, wallet, boosts, VIP payment, stakes, rake, deposits, withdrawals, prizes or cash-out.
+
+Example:
+
+```js
+import { createProgressProfile, recordMatch, equipCosmetic } from "./progression.js";
+
+let profile = createProgressProfile("player-123");
+profile = recordMatch(profile, { matchId: "match-001", winnerId: "player-123" });
+profile = equipCosmetic(profile, "cardBacks", "classic");
+```
+
+Run all tests with `npm test`.
