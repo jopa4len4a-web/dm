@@ -47,7 +47,7 @@ test("a trump beats a non-trump card", () => {
 test("after a defense the original attacker gets first throw-in opportunity", () => {
   const g = state({
     players:3, attacker:0, defender:1,
-    hands:[ [card("♦-7","♦","7")], [card("♥-8","♥","8")], [card("♦-9","♦","9")] ]
+    hands:[ [card("♦-7","♦","7")], [card("♣-7","♣","7")], [card("♦-9","♦","9")] ]
   });
   const next = defend(g,1,"♥-8",0);
   assert.equal(next.phase,"throw-in");
@@ -112,5 +112,5 @@ test("transfer is rejected after any card has been beaten", () => {
     table:[{attack:card("♣-6","♣","6"),defense:card("♣-7","♣","7"),by:0}],
     hands:[[],[card("♦-6","♦","6")],[card("♥-8","♥","8")]]
   });
-  assert.throws(() => transfer(g,1,"♦-6"), /после первого отбоя/);
+  assert.throws(() => transfer(g,1,"♦-6"), /после первого отбоя/i);
 });
