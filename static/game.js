@@ -60,8 +60,7 @@
     '.dm-deck-stack{background:linear-gradient(145deg,#1b796e,#0b454c 58%,#082d3b);box-shadow:0 5px 0 #83b5c6,0 9px 0 #35566d,0 13px 20px #000b,0 0 20px #39c5ff55,inset 0 0 0 2px #f1fdff}',
     '.dm-deck-stack:after{inset:8px;border:1px solid #c1f3e077;background:repeating-linear-gradient(45deg,#ffffff12 0 3px,transparent 3px 7px)}',
     '.dm-result{backdrop-filter:blur(16px);background:linear-gradient(155deg,#08213bf5,#020d1cf8);border-color:#4aa8df;box-shadow:0 0 0 1px #51c9ff30,0 0 38px #159eea77,0 22px 55px #000d}',
-    '.dm-empty{color:#91b6d5;text-shadow:0 0 12px #2ca9e633}'
-
+    '.dm-empty{color:#91b6d5;text-shadow:0 0 12px #2ca9e633}',
     '.dm-card.red{color:#c52243}',
     '.dm-card-corner{position:absolute;left:6px;top:5px;display:flex;flex-direction:column;align-items:center;font:800 13px/1 Georgia,serif;z-index:1}',
     '.dm-card-corner small{font:700 10px/1 Georgia,serif;margin-top:2px}',
