@@ -96,7 +96,7 @@
   /* Release layout: table, cards and opponents only. All controls are gestures. */
   const releaseStyle=document.createElement('style');
   releaseStyle.textContent=`
-    .dm-top,.dm-handbar,.dm-hint,.dm-status,.dm-gesturebar{display:none!important}
+    .dm-top,.dm-handbar,.dm-hint,.dm-status,.dm-gesturebar,.dm-deckzone .dm-count{display:none!important}
     .dm-wrap{width:100%;max-width:760px;height:100%;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));gap:0;justify-content:space-between}
     .dm-seats{flex:0 0 clamp(116px,20vh,178px);min-height:0;align-items:flex-start;justify-content:center;padding-top:28px;gap:clamp(0px,2vw,12px);overflow:visible}
     .dm-seat{min-width:clamp(76px,22vw,116px);max-width:140px;height:88px;margin:12px -5px 0;padding:33px 6px 6px;border-radius:18px}
